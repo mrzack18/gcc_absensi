@@ -97,6 +97,12 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
 
   void _nextStep() {
     setState(() => _error = null);
+    
+    if (_step == 0) {
+      // Otomatis load lokasi saat masuk ke step 1
+      if (_pos == null) _loadLocation();
+    }
+    
     if (_step == 1 && _pos == null) {
       setState(() => _error = 'Tunggu hingga lokasi berhasil diambil, atau tekan refresh.');
       return;
@@ -105,6 +111,7 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
       setState(() => _error = 'Ambil foto selfie terlebih dahulu.');
       return;
     }
+    
     setState(() => _step = (_step + 1).clamp(0, 3));
   }
 

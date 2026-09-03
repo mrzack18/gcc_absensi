@@ -28,6 +28,7 @@ class AppFormDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(title),
+      scrollable: true, // Native scrolling untuk mencegah bug keyboard nyangkut
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s16,
         vertical: AppSpacing.s24,
@@ -36,16 +37,14 @@ class AppFormDialog extends StatelessWidget {
         width: double.maxFinite,
         child: Form(
           key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const SizedBox(height: AppSpacing.s12),
-                  children[i],
-                ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.s12),
+                children[i],
               ],
-            ),
+            ],
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -311,6 +312,7 @@ class _EmployeeHomeTab extends StatelessWidget {
                 children: [
                   _Greeting(name: user?.name ?? 'Pegawai', code: user?.employeeCode),
                   const SizedBox(height: AppSpacing.s16),
+                  _CountdownCard(bundle: bundle),
                   _ScheduleCard(bundle: bundle),
                   const SizedBox(height: AppSpacing.s12),
                   _AttendanceStatusCard(bundle: bundle),
@@ -654,5 +656,154 @@ class _UpcomingCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _CountdownCard extends StatefulWidget {
+  const _CountdownCard({required this.bundle});
+  final TodayBundle bundle;
+  @override
+  State<_CountdownCard> createState() => _CountdownCardState();
+}
+
+class _CountdownCardState extends State<_CountdownCard> {
+  DateTime? _targetTime;
+  String _mode = ''; // 'shift', 'work', ''
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _calculateTarget();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+  
+  @override
+  void didUpdateWidget(covariant _CountdownCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _calculateTarget();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _calculateTarget() {
+    final b = widget.bundle;
+    final a = b.attendance;
+    final s = b.schedule;
+    
+    // 1. Sedang bekerja (sudah check-in, belum check-out)
+    if (a != null && a.checkInAt != null && a.checkOutAt == null) {
+      final inTime = DateTime.tryParse(a.checkInAt!);
+      if (inTime != null) {
+        _targetTime = inTime.add(const Duration(hours: 5));
+        _mode = 'work';
+        return;
+      }
+    }
+    
+    // 2. Belum check-in hari ini, tapi ada jadwal hari ini
+    if ((a == null || a.checkInAt == null) && s != null && s.startTime != null && s.status == 'terjadwal') {
+      final parts = s.startTime!.split(':');
+      if (parts.length >= 2) {
+        final now = DateTime.now();
+        _targetTime = DateTime(now.year, now.month, now.day, int.parse(parts[0]), int.parse(parts[1]));
+        _mode = 'shift';
+        return;
+      }
+    }
+    
+    // 3. Sudah check-out hari ini ATAU hari ini libur -> cari jadwal berikutnya di upcoming
+    for (final up in b.upcomingSchedule) {
+      if (up.status == 'terjadwal' && up.startTime != null) {
+        final parts = up.startTime!.split(':');
+        final d = DateTime.tryParse(up.date);
+        if (d != null && parts.length >= 2) {
+          _targetTime = DateTime(d.year, d.month, d.day, int.parse(parts[0]), int.parse(parts[1]));
+          _mode = 'shift';
+          return;
+        }
+      }
+    }
+    
+    _targetTime = null;
+    _mode = '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_targetTime == null) return const SizedBox.shrink();
+    
+    final now = DateTime.now();
+    Duration diff = _targetTime!.difference(now);
+    
+    if (diff.isNegative) {
+      diff = diff.abs(); 
+    }
+
+    String twoDigits(int n) => n.toString().padLeft(2, "0");
+    final h = twoDigits(diff.inHours);
+    final m = twoDigits(diff.inMinutes.remainder(60));
+    final s = twoDigits(diff.inSeconds.remainder(60));
+    
+    String title = '';
+    String timeStr = "$h:$m:$s";
+    Color bgColor = AppColors.primaryContainer;
+    Color fgColor = AppColors.primaryDark;
+    IconData icon = Icons.timer_rounded;
+    
+    if (_mode == 'work') {
+      if (_targetTime!.isBefore(now)) {
+        title = 'Waktu Kerja Terpenuhi';
+        timeStr = "+$h:$m:$s";
+        bgColor = AppColors.successBg;
+        fgColor = AppColors.success;
+        icon = Icons.check_circle_rounded;
+      } else {
+        title = 'Sisa Waktu Kerja (Target 5 Jam)';
+      }
+    } else { // shift
+      if (_targetTime!.isBefore(now)) {
+        title = 'Waktu Masuk Shift (Terlewat)';
+        timeStr = "-$h:$m:$s";
+        bgColor = AppColors.errorBg;
+        fgColor = AppColors.errorFg;
+        icon = Icons.warning_rounded;
+      } else {
+        title = 'Menuju Shift Berikutnya';
+        icon = Icons.schedule_rounded;
+      }
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(AppSpacing.r12),
+        border: Border.all(color: fgColor.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: fgColor, size: 28),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(color: fgColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(timeStr, style: TextStyle(color: fgColor, fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fade().slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad);
   }
 }
