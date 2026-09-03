@@ -21,11 +21,12 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
   late Future<List<Owner>> _future;
   final _searchController = TextEditingController();
   String _search = '';
+  int _version = 0;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _future = ref.read(ownerRepositoryProvider).list(q: _search);
   }
 
   @override
@@ -35,8 +36,10 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
   }
 
   void _load({String? q}) {
+    _version++;
+    final f = ref.read(ownerRepositoryProvider).list(q: q ?? _search);
     setState(() {
-      _future = ref.read(ownerRepositoryProvider).list(q: q ?? _search);
+      _future = f;
     });
   }
 
@@ -73,7 +76,7 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                 await ref.read(ownerRepositoryProvider).delete(owner.id);
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Owner berhasil dihapus')),
+                  const SnackBar(content: Text('Owner berhasil dihapus')),
                 );
                 _load();
               } catch (e) {
@@ -101,11 +104,11 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
       body: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.pagePadding,
-              AppSpacing.md,
-              AppSpacing.pagePadding,
-              AppSpacing.sm,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s12,
+              AppSpacing.s16,
+              AppSpacing.s8,
             ),
             child: TextField(
               controller: _searchController,
@@ -132,13 +135,15 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
           ),
           Expanded(
             child: FutureBuilder<List<Owner>>(
+              key: ValueKey(_version),
               future: _future,
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
                   return const AppLoadingCenter();
                 }
                 if (snap.hasError) {
-                  return AppErrorState(message: snap.error.toString(), onRetry: _load);
+                  return AppErrorState(
+                      message: snap.error.toString(), onRetry: () => _load());
                 }
                 final owners = snap.data!;
                 if (owners.isEmpty) {
@@ -146,8 +151,9 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.person_off_outlined, size: 64, color: AppColors.textTertiary),
-                        const SizedBox(height: AppSpacing.md),
+                        const Icon(Icons.person_off_outlined,
+                            size: 64, color: AppColors.textTertiary),
+                        const SizedBox(height: AppSpacing.s12),
                         Text(
                           'Belum ada owner',
                           style: Theme.of(context).textTheme.titleMedium,
@@ -157,14 +163,16 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                   );
                 }
                 return RefreshIndicator(
+                  color: AppColors.primary,
                   onRefresh: () async => _load(),
                   child: ListView.separated(
-                    padding: EdgeInsets.all(AppSpacing.pagePadding),
+                    padding: const EdgeInsets.all(AppSpacing.s16),
                     itemCount: owners.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpacing.s8),
                     itemBuilder: (_, i) {
                       final o = owners[i];
-                      return AppOutlinedCard(
+                      return AppCard(
                         onTap: () => _showFormDialog(o),
                         child: Row(
                           children: [
@@ -173,12 +181,15 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                               height: 48,
                               decoration: BoxDecoration(
                                 color: AppColors.primaryContainer,
-                                borderRadius: AppSpacing.radiusMd(),
+                                borderRadius:
+                                    BorderRadius.circular(AppSpacing.r12),
                               ),
                               child: Center(
                                 child: Text(
-                                  o.name.isNotEmpty ? o.name[0].toUpperCase() : 'O',
-                                  style: TextStyle(
+                                  o.name.isNotEmpty
+                                      ? o.name[0].toUpperCase()
+                                      : 'O',
+                                  style: const TextStyle(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 20,
@@ -186,30 +197,39 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: AppSpacing.md),
+                            const SizedBox(width: AppSpacing.s12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     o.name,
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(o.email, style: Theme.of(context).textTheme.bodySmall),
+                                  Text(o.email,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
                                   if (o.createdAt != null)
                                     Text(
                                       'Dibuat: ${DateFormat('dd MMM yyyy').format(DateTime.parse(o.createdAt!).toLocal())}',
-                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                        color: AppColors.textTertiary,
-                                        fontSize: 11,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: AppColors.textTertiary,
+                                            fontSize: 11,
+                                          ),
                                     ),
                                 ],
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                              icon: const Icon(Icons.delete_outline_rounded,
+                                  size: 20),
                               color: AppColors.textTertiary,
                               onPressed: () => _confirmDelete(o),
                             ),
@@ -299,14 +319,15 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
     final isEdit = widget.owner != null;
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.surfaceHighest,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.rLg)),
+        color: AppColors.surfaceContainer,
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppSpacing.r16)),
       ),
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s16,
+        MediaQuery.of(context).viewInsets.bottom + AppSpacing.s16,
       ),
       child: Form(
         key: _formKey,
@@ -324,19 +345,20 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               isEdit ? 'Edit Owner' : 'Tambah Owner',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.s16),
             TextFormField(
               controller: _nameCtrl,
               decoration: const InputDecoration(labelText: 'Nama'),
               textCapitalization: TextCapitalization.words,
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.s12),
             TextFormField(
               controller: _emailCtrl,
               decoration: const InputDecoration(labelText: 'Email'),
@@ -347,15 +369,19 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
                 return null;
               },
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.s12),
             TextFormField(
               controller: _passCtrl,
               obscureText: _obscurePass,
               decoration: InputDecoration(
-                labelText: isEdit ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password',
+                labelText: isEdit
+                    ? 'Password Baru (kosongkan jika tidak diubah)'
+                    : 'Password',
                 suffixIcon: IconButton(
-                  icon: Icon(_obscurePass ? Icons.visibility_off : Icons.visibility),
-                  onPressed: () => setState(() => _obscurePass = !_obscurePass),
+                  icon: Icon(
+                      _obscurePass ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () =>
+                      setState(() => _obscurePass = !_obscurePass),
                 ),
               ),
               validator: isEdit
@@ -366,7 +392,7 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
                       return null;
                     },
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.s16),
             Row(
               children: [
                 Expanded(
@@ -375,7 +401,7 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
                     child: const Text('Batal'),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: FilledButton(
                     onPressed: _busy ? null : _submit,
@@ -383,7 +409,8 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
                           )
                         : Text(isEdit ? 'Simpan' : 'Buat'),
                   ),

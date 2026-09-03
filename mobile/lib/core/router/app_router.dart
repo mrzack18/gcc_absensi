@@ -9,6 +9,7 @@ import '../../features/admin/shifts/shift_list_page.dart';
 import '../../features/admin/locations/location_list_page.dart';
 import '../../features/admin/checklists/checklist_list_page.dart';
 import '../../features/admin/employees/employee_list_page.dart';
+import '../../features/admin/owners/owner_list_page.dart';
 import '../../features/admin/schedules/schedule_list_page.dart';
 import '../../features/admin/reports/reports_page.dart';
 import '../../features/admin/reports/report_detail_page.dart';
@@ -91,6 +92,13 @@ class HomeRedirectPage extends ConsumerWidget {
 }
 
 GoRouter buildRouter(Ref ref) {
+  // Fitur khusus admin — owner tidak boleh buka walau via deep-link.
+  const ownerBlocked = [
+    '/admin/shifts',
+    '/admin/locations',
+    '/admin/schedules',
+    '/admin/owners',
+  ];
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
@@ -100,6 +108,10 @@ GoRouter buildRouter(Ref ref) {
 
       if (auth.user == null && !isLoginRoute && !isSplash) {
         return '/login';
+      }
+      if (auth.user?.isOwner == true &&
+          ownerBlocked.any((r) => state.matchedLocation.startsWith(r))) {
+        return '/home';
       }
       return null;
     },
@@ -111,6 +123,7 @@ GoRouter buildRouter(Ref ref) {
       GoRoute(path: '/admin/locations', builder: (_, _) => const LocationListPage()),
       GoRoute(path: '/admin/checklists', builder: (_, _) => const ChecklistListPage()),
       GoRoute(path: '/admin/employees', builder: (_, _) => const EmployeeListPage()),
+      GoRoute(path: '/admin/owners', builder: (_, _) => const OwnerListPage()),
       GoRoute(path: '/admin/schedules', builder: (_, _) => const ScheduleListPage()),
       GoRoute(path: '/admin/reports', builder: (_, _) => const ReportsPage()),
       GoRoute(

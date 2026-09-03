@@ -1,4 +1,4 @@
-enum UserRole { admin, pegawai }
+enum UserRole { admin, pegawai, owner }
 
 UserRole roleFromString(String s) {
   switch (s) {
@@ -6,6 +6,8 @@ UserRole roleFromString(String s) {
       return UserRole.admin;
     case 'pegawai':
       return UserRole.pegawai;
+    case 'owner':
+      return UserRole.owner;
     default:
       throw ArgumentError('Unknown role: $s');
   }
@@ -28,7 +30,8 @@ class AuthUser {
   final int? employeeId;
   final String? employeeCode;
 
-  bool get isAdmin => role == UserRole.admin;
+  bool get isAdmin => role == UserRole.admin || role == UserRole.owner;
+  bool get isOwner => role == UserRole.owner;
   bool get isEmployee => role == UserRole.pegawai;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(

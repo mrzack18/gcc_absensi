@@ -1,11 +1,11 @@
 const express = require('express');
 const { ok, created } = require('../../utils/response');
 const { notFound } = require('../../utils/errors');
-const { authMiddleware, requireAdmin } = require('../../middlewares/auth');
+const { authMiddleware, requireAdminOnly } = require('../../middlewares/auth');
 const service = require('./owners.service');
 
 const router = express.Router();
-router.use(authMiddleware, requireAdmin);
+router.use(authMiddleware, requireAdminOnly);
 
 // GET /api/admin/owners — list
 router.get('/', async (req, res, next) => {

@@ -41,4 +41,13 @@ function requireAdmin(req, _res, next) {
   return next();
 }
 
-module.exports = { authMiddleware, requireRole, requireAdmin };
+// Fitur khusus admin — owner tidak boleh akses (shift/jadwal/lokasi/owner).
+function requireAdminOnly(req, _res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    console.log(`[REQUIRE_ADMIN_ONLY] DENIED for role: ${req.user?.role}`);
+    return next(forbidden('Akses ditolak'));
+  }
+  return next();
+}
+
+module.exports = { authMiddleware, requireRole, requireAdmin, requireAdminOnly };

@@ -13,11 +13,18 @@ class AdminDrawer extends ConsumerWidget {
     _NavItem(icon: Icons.dashboard_rounded, title: 'Dashboard', route: '/home'),
     _NavItem(icon: Icons.bar_chart_rounded, title: 'Laporan', route: '/admin/reports'),
   ];
-  static const _master = <_NavItem>[
+  // Full admin: semua master data.
+  static const _masterAdmin = <_NavItem>[
     _NavItem(icon: Icons.people_alt_rounded, title: 'Pegawai', route: '/admin/employees'),
+    _NavItem(icon: Icons.verified_user_rounded, title: 'Owner', route: '/admin/owners'),
     _NavItem(icon: Icons.calendar_month_rounded, title: 'Jadwal', route: '/admin/schedules'),
     _NavItem(icon: Icons.schedule_rounded, title: 'Shift', route: '/admin/shifts'),
     _NavItem(icon: Icons.location_on_rounded, title: 'Lokasi Kantor', route: '/admin/locations'),
+    _NavItem(icon: Icons.checklist_rounded, title: 'Checklist Checkout', route: '/admin/checklists'),
+  ];
+  // Owner: hanya Pegawai + Checklist Checkout (sisanya fitur admin).
+  static const _masterOwner = <_NavItem>[
+    _NavItem(icon: Icons.people_alt_rounded, title: 'Pegawai', route: '/admin/employees'),
     _NavItem(icon: Icons.checklist_rounded, title: 'Checklist Checkout', route: '/admin/checklists'),
   ];
 
@@ -25,6 +32,8 @@ class AdminDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
     final currentRoute = GoRouterState.of(context).matchedLocation;
+    final isOwner = user?.isOwner == true;
+    final masterItems = isOwner ? _masterOwner : _masterAdmin;
 
     return Drawer(
       backgroundColor: AppColors.surfaceContainer,
@@ -76,7 +85,7 @@ class AdminDrawer extends ConsumerWidget {
                           color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(AppSpacing.rFull),
                         ),
-                        child: const Text('Administrator',
+                        child: Text(user?.isOwner == true ? 'Owner' : 'Administrator',
                             style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
                       ),
                     ],
@@ -93,7 +102,7 @@ class AdminDrawer extends ConsumerWidget {
             child: Divider(height: 1),
           ),
           _sectionLabel('MASTER DATA'),
-          ..._master.map((e) => _tile(context, e, currentRoute)),
+          ...masterItems.map((e) => _tile(context, e, currentRoute)),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
             child: Divider(height: 1),
