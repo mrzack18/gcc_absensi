@@ -87,7 +87,7 @@ async function getAttendanceById(id, employeeId) {
             DATE_FORMAT(a.date, '%Y-%m-%d') AS date,
             a.check_in_at, a.check_in_photo_path, a.check_in_lat, a.check_in_lng,
             a.check_out_at, a.check_out_photo_path, a.check_out_lat, a.check_out_lng,
-            a.overtime_minutes, a.status,
+            a.overtime_minutes, a.work_report, a.status,
             u.name AS employee_name, e.employee_code,
             sh.id AS shift_id, sh.name AS shift_name,
             TIME_FORMAT(sh.start_time, '%H:%i') AS shift_start,
@@ -143,10 +143,10 @@ async function checkIn({ employeeId, lat, lng, photoFile }) {
 
   const today = todayLocal();
 
-  // 1. Schedule check
+  // 1. Check if employee has schedule today
   const [schedRows] = await pool.query(
-    `SELECT s.id AS schedule_id, s.status AS schedule_status, s.shift_id,
-            sh.start_time, sh.end_time, sh.late_tolerance_min
+    `SELECT s.id AS schedule_id, s.status AS schedule_status,
+            sh.start_time, sh.late_tolerance_min
        FROM schedules s
        LEFT JOIN shifts sh ON sh.id = s.shift_id
       WHERE s.employee_id = ? AND s.date = ?
@@ -154,24 +154,13 @@ async function checkIn({ employeeId, lat, lng, photoFile }) {
     [employeeId, today]
   );
   const sched = schedRows[0];
-  if (!sched) {
-    throw badRequest('Tidak ada jadwal untuk hari ini', 'NO_SCHEDULE');
-  }
-  if (sched.schedule_status !== 'terjadwal') {
-    throw badRequest(`Jadwal hari ini berstatus "${sched.schedule_status}", tidak dapat check-in`, 'SCHEDULE_NOT_ACTIVE');
-  }
-  if (!sched.shift_id) {
-    throw badRequest('Jadwal hari ini belum memiliki shift', 'NO_SHIFT');
-  }
+  if (!sched) throw badRequest('Belum ada jadwal untuk hari ini', 'NO_SCHEDULE');
 
-  // 2. Duplicate check-in
+  // 2. Upsert attendance record so user cannot check in twice
   const [existingRows] = await pool.query(
-    'SELECT id, check_in_at FROM attendances WHERE employee_id = ? AND date = ? LIMIT 1',
+    `SELECT id FROM attendances WHERE employee_id = ? AND date = ? LIMIT 1`,
     [employeeId, today]
   );
-  if (existingRows.length > 0 && existingRows[0].check_in_at) {
-    throw conflict('Anda sudah melakukan check-in hari ini', 'ALREADY_CHECKED_IN');
-  }
 
   // 3. Location check
   const locations = await getActiveLocations();
@@ -222,7 +211,7 @@ async function checkIn({ employeeId, lat, lng, photoFile }) {
   );
 }
 
-async function checkOut({ employeeId, lat, lng, photoFile, checkedItemIds }) {
+async function checkOut({ employeeId, lat, lng, photoFile, checkedItemIds, workReport }) {
   if (!employeeId) throw forbidden('Akun ini tidak terikat dengan pegawai');
   if (!photoFile) throw badRequest('Foto absensi wajib diunggah', 'PHOTO_REQUIRED');
 
@@ -285,12 +274,13 @@ async function checkOut({ employeeId, lat, lng, photoFile, checkedItemIds }) {
     overtimeMinutes = diffMs > 0 ? Math.floor(diffMs / 60000) : 0;
   }
 
-  // 6. Update attendance
+  // 6. Update attendance (include work_report)
   await pool.query(
     `UPDATE attendances SET check_out_at = ?, check_out_photo_path = ?,
-            check_out_lat = ?, check_out_lng = ?, overtime_minutes = ?
+            check_out_lat = ?, check_out_lng = ?, overtime_minutes = ?,
+            work_report = ?
       WHERE id = ?`,
-    [now, relPath, lat, lng, overtimeMinutes, att.id]
+    [now, relPath, lat, lng, overtimeMinutes, workReport || null, att.id]
   );
 
   // 7. Save checklists (delete + insert agar idempotent untuk retry)

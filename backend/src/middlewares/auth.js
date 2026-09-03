@@ -14,6 +14,7 @@ function authMiddleware(req, _res, next) {
       role: decoded.role,
       employee_id: decoded.employee_id || null,
     };
+    console.log(`[AUTH] User ${req.user.id} role=${req.user.role} path=${req.path}`);
     return next();
   } catch (e) {
     return next(unauthorized('Invalid or expired token'));
@@ -29,4 +30,15 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { authMiddleware, requireRole };
+function requireAdmin(req, _res, next) {
+  const allowed = ['admin', 'owner'];
+  console.log(`[REQUIRE_ADMIN] user.role=${req.user?.role} allowed=${allowed} path=${req.path}`);
+  if (!req.user || !allowed.includes(req.user.role)) {
+    console.log(`[REQUIRE_ADMIN] DENIED for role: ${req.user?.role}`);
+    return next(forbidden('Akses ditolak'));
+  }
+  console.log(`[REQUIRE_ADMIN] ALLOWED`);
+  return next();
+}
+
+module.exports = { authMiddleware, requireRole, requireAdmin };

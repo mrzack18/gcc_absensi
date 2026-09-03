@@ -12,6 +12,7 @@ const shiftsRoutes = require('./modules/shifts/shifts.routes');
 const locationsRoutes = require('./modules/locations/locations.routes');
 const checklistsRoutes = require('./modules/checklists/checklists.routes');
 const employeesRoutes = require('./modules/employees/employees.routes');
+const ownersRoutes = require('./modules/owners/owners.routes');
 const schedulesRoutes = require('./modules/schedules/schedules.routes');
 const attendanceRoutes = require('./modules/attendance/attendance.routes');
 const adminAttendanceRoutes = require('./modules/attendance/admin_attendance.routes');
@@ -39,6 +40,7 @@ app.use('/api/admin/shifts', shiftsRoutes);
 app.use('/api/admin/locations', locationsRoutes);
 app.use('/api/admin/checklists', checklistsRoutes);
 app.use('/api/admin/employees', employeesRoutes);
+app.use('/api/admin/owners', ownersRoutes);
 app.use('/api/admin/schedules', schedulesRoutes);
 app.use('/api/me', notificationsRoutes); // /me/fcm-token (auth only)
 app.use('/api/me', attendanceRoutes);     // /me/today + /me/attendance/* (pegawai)

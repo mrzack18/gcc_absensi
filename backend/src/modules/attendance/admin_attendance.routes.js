@@ -1,11 +1,11 @@
 const express = require('express');
 const { ok } = require('../../utils/response');
 const { notFound } = require('../../utils/errors');
-const { authMiddleware, requireRole } = require('../../middlewares/auth');
+const { authMiddleware, requireAdmin } = require('../../middlewares/auth');
 const service = require('./attendance.service');
 
 const router = express.Router();
-router.use(authMiddleware, requireRole('admin'));
+router.use(authMiddleware, requireAdmin);
 
 // GET /api/admin/attendances/:id — admin bisa lihat detail absensi siapa pun.
 router.get('/:id', async (req, res, next) => {

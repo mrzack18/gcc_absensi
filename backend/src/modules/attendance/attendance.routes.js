@@ -94,7 +94,7 @@ router.post(
   }
 );
 
-// POST /api/me/attendance/check-out (multipart: photo, lat, lng, checklist_item_ids)
+// POST /api/me/attendance/check-out (multipart: photo, lat, lng, checklist_item_ids, work_report)
 router.post(
   '/attendance/check-out',
   attendanceLimiter,
@@ -119,6 +119,9 @@ router.post(
         ids = raw.split(',').map((v) => parseInt(v.trim(), 10)).filter((n) => !isNaN(n));
       }
 
+      // work_report: free text laporan kerja
+      const workReport = typeof req.body.work_report === 'string' ? req.body.work_report.trim() : '';
+
       const fs = require('fs');
       const buf = fs.readFileSync(req.file.path);
       try {
@@ -134,6 +137,7 @@ router.post(
           lng: value.lng,
           photoFile: req.file,
           checkedItemIds: ids,
+          workReport,
         });
         return ok(res, result, 'Check-out berhasil');
       } catch (svcErr) {

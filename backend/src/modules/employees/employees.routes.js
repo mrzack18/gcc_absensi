@@ -1,13 +1,13 @@
 const express = require('express');
 const { ok, created, paginated } = require('../../utils/response');
 const { notFound } = require('../../utils/errors');
-const { authMiddleware, requireRole } = require('../../middlewares/auth');
+const { authMiddleware, requireAdmin } = require('../../middlewares/auth');
 const service = require('./employees.service');
 const { createSchema, updateSchema } = require('./employees.validation');
 
 const router = express.Router();
 
-router.use(authMiddleware, requireRole('admin'));
+router.use(authMiddleware, requireAdmin);
 
 router.get('/', async (req, res, next) => {
   try {
