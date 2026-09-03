@@ -103,6 +103,21 @@ class AdminDrawer extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding, vertical: AppSpacing.s8),
             child: Divider(height: 1),
           ),
+          _sectionLabel('AKUN'),
+          _tileRaw(
+            context,
+            icon: Icons.person_rounded,
+            title: 'Profil',
+            selected: false,
+            onTap: () {
+              Navigator.of(context).pop();
+              context.push('/profile');
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding, vertical: AppSpacing.s8),
+            child: Divider(height: 1),
+          ),
           _tileRaw(
             context,
             icon: Icons.logout_rounded,

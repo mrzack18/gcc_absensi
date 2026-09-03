@@ -21,6 +21,7 @@ import '../../features/employee_home/pages/check_in_page.dart';
 import '../../features/employee_home/pages/check_out_page.dart';
 import '../../features/employee_home/pages/history_page.dart';
 import '../../features/employee_home/pages/attendance_detail_page.dart';
+import '../../features/profile/pages/profile_page.dart';
 
 /// Splash minimal: tunggu bootstrap lalu redirect sesuai state.
 class SplashPage extends ConsumerStatefulWidget {
@@ -300,6 +301,7 @@ GoRouter buildRouter(Ref ref) {
       GoRoute(path: '/', builder: (_, _) => const SplashPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/home', builder: (_, _) => const HomeRedirectPage()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
       GoRoute(path: '/admin/shifts', builder: (_, _) => const ShiftListPage()),
       GoRoute(path: '/admin/locations', builder: (_, _) => const LocationListPage()),
       GoRoute(path: '/admin/checklists', builder: (_, _) => const ChecklistListPage()),

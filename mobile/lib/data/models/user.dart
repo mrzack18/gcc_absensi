@@ -19,6 +19,7 @@ class AuthUser {
     required this.name,
     required this.email,
     required this.role,
+    this.phone,
     this.employeeId,
     this.employeeCode,
   });
@@ -27,6 +28,7 @@ class AuthUser {
   final String name;
   final String email;
   final UserRole role;
+  final String? phone;
   final int? employeeId;
   final String? employeeCode;
 
@@ -39,6 +41,7 @@ class AuthUser {
         name: json['name'] as String,
         email: json['email'] as String,
         role: roleFromString(json['role'] as String),
+        phone: json['phone'] as String?,
         employeeId: json['employee_id'] as int?,
         employeeCode: json['employee_code'] as String?,
       );

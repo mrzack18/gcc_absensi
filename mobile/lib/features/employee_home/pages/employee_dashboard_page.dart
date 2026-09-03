@@ -49,7 +49,12 @@ class _EmployeeDashboardPageState extends ConsumerState<EmployeeDashboardPage> {
       appBar: AppBar(
         title: Text(_tab == 0 ? 'Dashboard Pegawai' : 'Riwayat Absensi'),
         actions: [
-          if (_tab == 0)
+          if (_tab == 0) ...[
+            IconButton(
+              icon: const Icon(Icons.person_rounded),
+              tooltip: 'Profil',
+              onPressed: () => context.push('/profile'),
+            ),
             IconButton(
               icon: const Icon(Icons.logout_rounded),
               tooltip: 'Logout',
@@ -58,6 +63,7 @@ class _EmployeeDashboardPageState extends ConsumerState<EmployeeDashboardPage> {
                 if (context.mounted) context.go('/login');
               },
             ),
+          ],
         ],
       ),
       body: _tab == 1

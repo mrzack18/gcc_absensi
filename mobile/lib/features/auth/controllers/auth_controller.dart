@@ -74,6 +74,21 @@ class AuthController extends StateNotifier<AuthState> {
     await _repo.logout();
     state = AuthState();
   }
+
+  void updateUserPhone(String phone) {
+    if (state.user == null) return;
+    state = AuthState(
+      user: AuthUser(
+        id: state.user!.id,
+        name: state.user!.name,
+        email: state.user!.email,
+        role: state.user!.role,
+        phone: phone,
+        employeeId: state.user!.employeeId,
+        employeeCode: state.user!.employeeCode,
+      ),
+    );
+  }
 }
 
 final authControllerProvider =

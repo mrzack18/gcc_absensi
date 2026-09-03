@@ -39,7 +39,7 @@ async function login({ email, password }) {
 
 async function me(userId) {
   const [rows] = await pool.query(
-    `SELECT u.id, u.name, u.email, u.role, e.id AS employee_id, e.employee_code, e.status AS employee_status
+    `SELECT u.id, u.name, u.email, u.phone, u.role, e.id AS employee_id, e.employee_code, e.status AS employee_status
        FROM users u
        LEFT JOIN employees e ON e.user_id = u.id
       WHERE u.id = ?
@@ -50,4 +50,22 @@ async function me(userId) {
   return rows[0];
 }
 
-module.exports = { login, me };
+async function updatePassword(userId, oldPassword, newPassword) {
+  const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ? LIMIT 1', [userId]);
+  if (rows.length === 0) throw unauthorized('User tidak ditemukan');
+
+  const matched = await bcrypt.compare(oldPassword, rows[0].password_hash);
+  if (!matched) throw unauthorized('Password lama salah');
+
+  const hashed = await bcrypt.hash(newPassword, 10);
+  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hashed, userId]);
+}
+
+async function updateProfile(userId, { phone }) {
+  await pool.query('UPDATE users SET phone = ? WHERE id = ?', [phone, userId]);
+  
+  // Update juga ke tabel employees agar tersinkronisasi jika ini adalah pegawai
+  await pool.query('UPDATE employees SET phone = ? WHERE user_id = ?', [phone, userId]);
+}
+
+module.exports = { login, me, updatePassword, updateProfile };

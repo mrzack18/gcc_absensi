@@ -29,6 +29,29 @@ class AuthRepository {
     );
   }
 
+  Future<void> updateProfile(String phone) async {
+    await callApi<void>(
+      () => ApiClient.instance.dio.put(
+        '/api/auth/profile',
+        data: {'phone': phone},
+      ),
+      (_) {},
+    );
+  }
+
+  Future<void> updatePassword(String oldPassword, String newPassword) async {
+    await callApi<void>(
+      () => ApiClient.instance.dio.put(
+        '/api/auth/password',
+        data: {
+          'old_password': oldPassword,
+          'new_password': newPassword,
+        },
+      ),
+      (_) {},
+    );
+  }
+
   Future<void> logout() async {
     await SecureStore.instance.deleteToken();
   }

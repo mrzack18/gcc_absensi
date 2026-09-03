@@ -27,4 +27,28 @@ router.get('/me', authMiddleware, async (req, res, next) => {
   }
 });
 
+router.put('/password', authMiddleware, async (req, res, next) => {
+  try {
+    const { old_password, new_password } = req.body;
+    if (!old_password || !new_password) {
+      const { badRequest } = require('../../utils/errors');
+      throw badRequest('Password lama dan baru wajib diisi');
+    }
+    await authService.updatePassword(req.user.id, old_password, new_password);
+    return ok(res, null, 'Password berhasil diubah');
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.put('/profile', authMiddleware, async (req, res, next) => {
+  try {
+    const { phone } = req.body;
+    await authService.updateProfile(req.user.id, { phone });
+    return ok(res, null, 'Profil berhasil diupdate');
+  } catch (e) {
+    next(e);
+  }
+});
+
 module.exports = router;
