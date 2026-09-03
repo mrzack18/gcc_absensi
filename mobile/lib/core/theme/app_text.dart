@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Skala tipografi (Inter).
+/// Skala tipografi (Plus Jakarta Sans).
 /// Mapping pemakaian — jangan hardcode fontSize di page:
 /// - Judul page (AppBar)      → titleLarge (18)
 /// - Judul card/section       → titleMedium (16)
@@ -12,7 +12,7 @@ import 'app_colors.dart';
 /// - Body/paragraf            → bodyMedium (14)
 abstract class AppText {
   static TextTheme textTheme(ColorScheme scheme) {
-    final base = GoogleFonts.interTextTheme();
+    final base = GoogleFonts.plusJakartaSansTextTheme();
     return base.copyWith(
       displayLarge: base.displayLarge?.copyWith(
         fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -0.5, height: 1.2),

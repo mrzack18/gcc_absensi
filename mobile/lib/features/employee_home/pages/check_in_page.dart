@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,7 +12,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_errors.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_stepper.dart';
+import '../../../data/models/attendance.dart';
 import '../../../data/repositories/attendance_repository.dart';
 
 class CheckInPage extends ConsumerStatefulWidget {
@@ -25,18 +28,19 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
   final _location = LocationService();
   final _picker = ImagePicker();
 
+  late Future<TodayBundle> _bundle;
   Position? _pos;
   XFile? _photo;
   bool _busy = false;
   String? _error;
   int _step = 0;
 
-  static const _labels = ['Lokasi', 'Foto', 'Konfirmasi'];
+  static const _labels = ['Info', 'Lokasi', 'Foto', 'Konfirmasi'];
 
   @override
   void initState() {
     super.initState();
-    _loadLocation();
+    _bundle = ref.read(attendanceRepositoryProvider).today();
   }
 
   Future<void> _loadLocation() async {
@@ -66,7 +70,7 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
 
   Future<void> _submit() async {
     if (_pos == null) {
-      setState(() => _error = 'Lokasi belum tersedia. Tekan "Coba lagi".');
+      setState(() => _error = 'Lokasi belum tersedia.');
       return;
     }
     if (_photo == null) {
@@ -91,50 +95,80 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
     }
   }
 
+  void _nextStep() {
+    setState(() => _error = null);
+    if (_step == 1 && _pos == null) {
+      setState(() => _error = 'Tunggu hingga lokasi berhasil diambil, atau tekan refresh.');
+      return;
+    }
+    if (_step == 2 && _photo == null) {
+      setState(() => _error = 'Ambil foto selfie terlebih dahulu.');
+      return;
+    }
+    setState(() => _step = (_step + 1).clamp(0, 3));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Check-in')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.s12, AppSpacing.pagePadding, 0),
-            child: AppStepper(
-              labels: _labels,
-              current: _step,
-            ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, anim) => SlideTransition(
-                position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(anim),
-                child: FadeTransition(opacity: anim, child: child),
+      body: FutureBuilder<TodayBundle>(
+        future: _bundle,
+        builder: (context, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const AppLoadingCenter();
+          }
+          if (snap.hasError) {
+            return AppErrorState(
+              message: snap.error.toString(),
+              onRetry: () => setState(
+                  () => _bundle = ref.read(attendanceRepositoryProvider).today()),
+            );
+          }
+          final bundle = snap.data!;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pagePadding, AppSpacing.s12, AppSpacing.pagePadding, 0),
+                child: AppStepper(labels: _labels, current: _step),
               ),
-              child: KeyedSubtree(
-                key: ValueKey(_step),
-                child: _buildStep(),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  transitionBuilder: (child, anim) => SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0.08, 0),
+                      end: Offset.zero,
+                    ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutQuad)),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(_step),
+                    child: _buildStep(bundle),
+                  ),
+                ),
               ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.pagePadding),
-              child: _buildNavBar(),
-            ),
-          ),
-        ],
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                  child: _buildNavBar(),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildStep() {
+  Widget _buildStep(TodayBundle bundle) {
     switch (_step) {
       case 0:
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           children: [
-            _LocationCard(position: _pos, error: _error, onRetry: _loadLocation),
+            _InfoStep(bundle: bundle),
             _errorBox(),
           ],
         );
@@ -142,7 +176,15 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           children: [
-            _PhotoCard(photo: _photo, onTake: _takePhoto),
+            _LocationStep(position: _pos, error: _error, onRetry: _loadLocation),
+            _errorBox(),
+          ],
+        );
+      case 2:
+        return ListView(
+          padding: const EdgeInsets.all(AppSpacing.pagePadding),
+          children: [
+            _PhotoStep(photo: _photo, onTake: _takePhoto),
             _errorBox(),
           ],
         );
@@ -150,25 +192,10 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           children: [
-            AppSectionCard(
-              title: 'Ringkasan',
-              icon: Icons.fact_check_rounded,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _summaryRow('Lokasi',
-                      '${_pos!.latitude.toStringAsFixed(6)}, ${_pos!.longitude.toStringAsFixed(6)}'),
-                  _summaryRow('Akurasi', '±${_pos!.accuracy.toStringAsFixed(0)} m'),
-                  const SizedBox(height: AppSpacing.s12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppSpacing.r16),
-                    child: AspectRatio(
-                      aspectRatio: 4 / 3,
-                      child: Image.file(File(_photo!.path), fit: BoxFit.cover),
-                    ),
-                  ),
-                ],
-              ),
+            _ConfirmStep(
+              photo: _photo,
+              position: _pos,
+              onRefreshLocation: _loadLocation,
             ),
             _errorBox(),
           ],
@@ -176,22 +203,12 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
     }
   }
 
-  Widget _summaryRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            SizedBox(width: 80, child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
-            Expanded(child: Text(value, style: Theme.of(context).textTheme.titleSmall)),
-          ],
-        ),
-      );
-
   Widget _errorBox() {
     if (_error == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s12),
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         decoration: BoxDecoration(
           color: AppColors.errorBg,
           borderRadius: BorderRadius.circular(AppSpacing.r16),
@@ -200,71 +217,217 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+            const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.error),
             const SizedBox(width: AppSpacing.s8),
-            Expanded(child: Text(_error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.errorFg, fontWeight: FontWeight.w500))),
+            Expanded(
+              child: Text(
+                _error!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.errorFg,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
           ],
         ),
-      ),
+      ).animate().shake(duration: 400.ms, hz: 3),
     );
   }
 
   Widget _buildNavBar() {
-    if (_step == 2) {
-      return Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: _busy ? null : () => setState(() => _step = 1),
-              child: const Text('Kembali'),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            flex: 2,
-            child: FilledButton.icon(
-              icon: _busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.send_rounded, size: 18),
-              label: Text(_busy ? 'Mengirim...' : 'Kirim Check-in'),
-              onPressed: _busy ? null : _submit,
-            ),
-          ),
-        ],
-      );
-    }
-    final canNext = _step == 0 ? _pos != null : _photo != null;
+    final isLast = _step == 3;
     return Row(
       children: [
         if (_step > 0)
           Expanded(
             child: OutlinedButton(
-              onPressed: () => setState(() => _step = _step - 1),
+              onPressed: _busy ? null : () => setState(() {
+                _step--;
+                _error = null;
+              }),
               child: const Text('Kembali'),
             ),
           ),
         if (_step > 0) const SizedBox(width: AppSpacing.s12),
         Expanded(
           flex: 2,
-          child: FilledButton(
-            onPressed: canNext ? () => setState(() => _step = _step + 1) : null,
-            child: const Text('Lanjut'),
-          ),
+          child: isLast
+              ? FilledButton.icon(
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.send_rounded, size: 18),
+                  label: Text(_busy ? 'Mengirim...' : 'Kirim Check-in'),
+                  onPressed: _busy ? null : _submit,
+                )
+              : FilledButton(
+                  onPressed: _nextStep,
+                  child: const Text('Lanjut'),
+                ),
         ),
       ],
     );
   }
 }
 
-class _LocationCard extends StatelessWidget {
-  const _LocationCard({this.position, this.error, required this.onRetry});
+// ─── Step 0: Info Shift ───────────────────────────────────────────────────────
+
+class _InfoStep extends StatelessWidget {
+  const _InfoStep({required this.bundle});
+  final TodayBundle bundle;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final shift = bundle.schedule;
+
+    return Column(
+      children: [
+        // Ilustrasi welcome
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s24),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.primary, AppColors.primaryDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.r20),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.fingerprint_rounded,
+                    size: 38, color: Colors.white),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              Text('Selamat Datang!',
+                  style: tt.titleLarge?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w800)),
+              const SizedBox(height: AppSpacing.s4),
+              Text('Pastikan informasi shift Anda benar',
+                  style: tt.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85))),
+            ],
+          ),
+        ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0),
+        const SizedBox(height: AppSpacing.s16),
+        AppSectionCard(
+          title: 'Jadwal Hari Ini',
+          icon: Icons.calendar_today_rounded,
+          child: shift == null
+              ? Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.s8),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningBg,
+                        borderRadius: BorderRadius.circular(AppSpacing.r8),
+                      ),
+                      child: const Icon(Icons.warning_amber_rounded,
+                          color: AppColors.warning, size: 18),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Text('Tidak ada jadwal shift hari ini.',
+                          style: tt.bodyMedium),
+                    ),
+                  ],
+                )
+              : Column(
+                  children: [
+                    _infoRow(context, Icons.work_outline_rounded, 'Shift',
+                        shift.shiftName ?? '-'),
+                    const SizedBox(height: AppSpacing.s12),
+                    _infoRow(context, Icons.schedule_rounded, 'Jam Kerja',
+                        shift.startTime != null && shift.endTime != null
+                            ? '${shift.startTime} – ${shift.endTime}'
+                            : '-'),
+                    const SizedBox(height: AppSpacing.s12),
+                    _infoRow(context, Icons.today_rounded, 'Status',
+                        shift.status),
+                  ],
+                ),
+        ).animate().fade(delay: 100.ms, duration: 400.ms).slideY(begin: 0.05, end: 0),
+        const SizedBox(height: AppSpacing.s12),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          decoration: BoxDecoration(
+            color: AppColors.infoBg,
+            borderRadius: BorderRadius.circular(AppSpacing.r16),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded,
+                  color: AppColors.info, size: 20),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Text(
+                  'Langkah berikutnya: verifikasi lokasi GPS Anda secara otomatis.',
+                  style: tt.bodySmall?.copyWith(color: AppColors.infoFg),
+                ),
+              ),
+            ],
+          ),
+        ).animate().fade(delay: 200.ms, duration: 400.ms),
+      ],
+    );
+  }
+
+  Widget _infoRow(
+      BuildContext ctx, IconData icon, String label, String value) {
+    final tt = Theme.of(ctx).textTheme;
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.primaryContainer,
+            borderRadius: BorderRadius.circular(AppSpacing.r8),
+          ),
+          child: Icon(icon, color: AppColors.primary, size: 18),
+        ),
+        const SizedBox(width: AppSpacing.s12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label,
+                style: tt.labelSmall
+                    ?.copyWith(color: AppColors.textSecondary)),
+            Text(value,
+                style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ─── Step 1: Lokasi ───────────────────────────────────────────────────────────
+
+class _LocationStep extends StatelessWidget {
+  const _LocationStep({this.position, this.error, required this.onRetry});
   final Position? position;
   final String? error;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
     final accuracyGood = position != null && position!.accuracy <= 30;
+
     return AppSectionCard(
       title: 'Lokasi Anda',
       icon: Icons.location_on_rounded,
@@ -278,110 +441,292 @@ class _LocationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (error != null && position == null)
-            Text(error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.error))
-          else if (position == null)
-            Row(children: [
-              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-              const SizedBox(width: AppSpacing.s12),
-              Text('Mengambil lokasi...', style: Theme.of(context).textTheme.bodyMedium),
-            ])
-          else ...[
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding: const EdgeInsets.all(AppSpacing.s8),
                   decoration: BoxDecoration(
-                    color: accuracyGood ? AppColors.successBg : AppColors.warningBg,
-                    borderRadius: BorderRadius.circular(AppSpacing.rFull),
+                    color: AppColors.errorBg,
+                    borderRadius: BorderRadius.circular(AppSpacing.r8),
                   ),
-                  child: Text(
-                    accuracyGood ? 'Akurasi baik' : 'Akurasi rendah',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: accuracyGood ? AppColors.successFg : AppColors.warningFg,
-                      fontWeight: FontWeight.w700),
-                  ),
+                  child: const Icon(Icons.location_off_rounded,
+                      color: AppColors.error, size: 18),
                 ),
-                const SizedBox(width: AppSpacing.s8),
-                Text('±${position!.accuracy.toStringAsFixed(0)} m',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Text(error!,
+                      style:
+                          tt.bodySmall?.copyWith(color: AppColors.error)),
+                ),
               ],
+            )
+          else if (position == null)
+            Row(children: [
+              const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: AppSpacing.s12),
+              Text('Mengambil lokasi GPS...', style: tt.bodyMedium),
+            ])
+          else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: accuracyGood ? AppColors.successBg : AppColors.warningBg,
+                borderRadius: BorderRadius.circular(AppSpacing.rFull),
+              ),
+              child: Text(
+                accuracyGood
+                    ? '✓ Akurasi baik  ±${position!.accuracy.toStringAsFixed(0)} m'
+                    : '⚠ Akurasi rendah  ±${position!.accuracy.toStringAsFixed(0)} m',
+                style: tt.labelSmall?.copyWith(
+                  color: accuracyGood ? AppColors.successFg : AppColors.warningFg,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            const SizedBox(height: AppSpacing.s12),
-            _locRow('Latitude', position!.latitude.toStringAsFixed(6)),
+            const SizedBox(height: AppSpacing.s16),
+            _locRow(context, 'Latitude',
+                position!.latitude.toStringAsFixed(6)),
             const SizedBox(height: AppSpacing.s8),
-            _locRow('Longitude', position!.longitude.toStringAsFixed(6)),
+            _locRow(context, 'Longitude',
+                position!.longitude.toStringAsFixed(6)),
           ],
         ],
       ),
     );
   }
 
-  Widget _locRow(String label, String value) => Row(
-        children: [
-          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]))),
-        ],
-      );
+  Widget _locRow(BuildContext ctx, String label, String value) {
+    final tt = Theme.of(ctx).textTheme;
+    return Row(
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(label,
+              style:
+                  tt.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: tt.titleSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _PhotoCard extends StatelessWidget {
-  const _PhotoCard({this.photo, required this.onTake});
+// ─── Step 2: Foto ─────────────────────────────────────────────────────────────
+
+class _PhotoStep extends StatelessWidget {
+  const _PhotoStep({this.photo, required this.onTake});
   final XFile? photo;
   final VoidCallback onTake;
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
     return AppSectionCard(
       title: 'Foto Selfie',
       icon: Icons.photo_camera_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Ambil foto selfie langsung dari kamera. Foto dari galeri tidak akan diterima.',
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.s12),
+          Text(
+            'Ambil foto selfie langsung dari kamera. Foto dari galeri tidak diterima.',
+            style: tt.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.s16),
           if (photo == null)
-            AspectRatio(
-              aspectRatio: 4 / 3,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(AppSpacing.r16),
-                  border: Border.all(color: AppColors.border, style: BorderStyle.solid),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 56, height: 56,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppSpacing.rFull)),
-                      child: const Icon(Icons.image_outlined, size: 28, color: AppColors.textTertiary),
-                    ),
-                    const SizedBox(height: AppSpacing.s8),
-                    Text('Belum ada foto', style: Theme.of(context).textTheme.bodySmall),
-                  ],
+            GestureDetector(
+              onTap: onTake,
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(AppSpacing.r16),
+                    border: Border.all(color: AppColors.outlineVariant),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.camera_alt_rounded,
+                            size: 30, color: AppColors.primary),
+                      ),
+                      const SizedBox(height: AppSpacing.s12),
+                      Text('Ketuk untuk membuka kamera',
+                          style: tt.bodySmall?.copyWith(
+                              color: AppColors.textSecondary)),
+                    ],
+                  ),
                 ),
               ),
             )
           else
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.r16),
-              child: AspectRatio(
-                aspectRatio: 4 / 3,
-                child: Image.file(File(photo!.path), fit: BoxFit.cover),
-              ),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.r16),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Image.file(File(photo!.path), fit: BoxFit.cover),
+                  ),
+                ),
+                Positioned(
+                  top: AppSpacing.s8,
+                  right: AppSpacing.s8,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(AppSpacing.r8),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.cameraswitch_rounded,
+                          color: Colors.white, size: 20),
+                      onPressed: onTake,
+                      tooltip: 'Ambil ulang',
+                    ),
+                  ),
+                ),
+              ],
             ),
           const SizedBox(height: AppSpacing.s12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              icon: Icon(photo == null ? Icons.camera_alt_rounded : Icons.cameraswitch_rounded, size: 18),
-              label: Text(photo == null ? 'Ambil Foto' : 'Ambil Ulang'),
+              icon: Icon(
+                  photo == null
+                      ? Icons.camera_alt_rounded
+                      : Icons.cameraswitch_rounded,
+                  size: 18),
+              label: Text(photo == null ? 'Buka Kamera' : 'Ambil Ulang'),
               onPressed: onTake,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+// ─── Step 3: Konfirmasi ───────────────────────────────────────────────────────
+
+class _ConfirmStep extends StatelessWidget {
+  const _ConfirmStep({
+    required this.photo,
+    required this.position,
+    required this.onRefreshLocation,
+  });
+  final XFile? photo;
+  final Position? position;
+  final VoidCallback onRefreshLocation;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final accuracyGood = position != null && position!.accuracy <= 30;
+
+    return Column(
+      children: [
+        AppSectionCard(
+          title: 'Foto',
+          icon: Icons.photo_camera_rounded,
+          child: photo != null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.r12),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Image.file(File(photo!.path), fit: BoxFit.cover),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        AppSectionCard(
+          title: 'Lokasi',
+          icon: Icons.location_on_rounded,
+          trailing: IconButton(
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            onPressed: onRefreshLocation,
+            style: IconButton.styleFrom(
+                backgroundColor: AppColors.surfaceVariant),
+          ),
+          child: position == null
+              ? Row(children: [
+                  const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: AppSpacing.s12),
+                  Text('Mengambil lokasi...', style: tt.bodyMedium),
+                ])
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _row(context, 'Latitude',
+                        position!.latitude.toStringAsFixed(6)),
+                    const SizedBox(height: AppSpacing.s8),
+                    _row(context, 'Longitude',
+                        position!.longitude.toStringAsFixed(6)),
+                    const SizedBox(height: AppSpacing.s8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: accuracyGood
+                            ? AppColors.successBg
+                            : AppColors.warningBg,
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.rFull),
+                      ),
+                      child: Text(
+                        accuracyGood
+                            ? '✓ Akurasi baik  ±${position!.accuracy.toStringAsFixed(0)} m'
+                            : '⚠ Akurasi rendah  ±${position!.accuracy.toStringAsFixed(0)} m',
+                        style: tt.labelSmall?.copyWith(
+                          color: accuracyGood
+                              ? AppColors.successFg
+                              : AppColors.warningFg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext ctx, String label, String value) {
+    final tt = Theme.of(ctx).textTheme;
+    return Row(
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(label,
+              style: tt.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: tt.titleSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -46,6 +46,8 @@ dependencies:
 
   # UI
   google_fonts: ^6.2.1
+  lottie: ^3.1.2
+  flutter_animate: ^4.5.0
 
   # Camera & location for attendance
   image_picker: ^1.1.2

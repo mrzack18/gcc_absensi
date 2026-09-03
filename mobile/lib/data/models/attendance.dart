@@ -236,6 +236,7 @@ class AttendanceDetail {
     this.shiftName,
     this.shiftStart,
     this.shiftEnd,
+    this.workReport,
   });
 
   final int id;
@@ -256,6 +257,58 @@ class AttendanceDetail {
   final String? shiftName;
   final String? shiftStart;
   final String? shiftEnd;
+  final String? workReport;
+
+  Duration? get workingDuration {
+    if (checkInAt == null || checkOutAt == null) return null;
+    try {
+      final inTime = DateTime.parse(checkInAt!);
+      final outTime = DateTime.parse(checkOutAt!);
+      final diff = outTime.difference(inTime);
+      return diff.isNegative ? null : diff;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? get workingDurationFormatted {
+    final diff = workingDuration;
+    if (diff == null) return null;
+
+    String twoDigits(int n) => n.toString().padLeft(2, "0");
+    final hours = twoDigits(diff.inHours);
+    final minutes = twoDigits(diff.inMinutes.remainder(60));
+    final seconds = twoDigits(diff.inSeconds.remainder(60));
+    return "$hours:$minutes:$seconds";
+  }
+
+  bool get isWorkingDurationMet {
+    final diff = workingDuration;
+    if (diff == null) return false;
+    return diff >= const Duration(hours: 5);
+  }
+
+  String? get workingDurationStatusText {
+    final diff = workingDuration;
+    if (diff == null) return null;
+
+    final target = const Duration(hours: 5);
+    String twoDigits(int n) => n.toString().padLeft(2, "0");
+
+    if (diff < target) {
+      final shortfall = target - diff;
+      final h = twoDigits(shortfall.inHours);
+      final m = twoDigits(shortfall.inMinutes.remainder(60));
+      final s = twoDigits(shortfall.inSeconds.remainder(60));
+      return "Belum Memenuhi Jam Kerja -$h:$m:$s";
+    } else {
+      final surplus = diff - target;
+      final h = twoDigits(surplus.inHours);
+      final m = twoDigits(surplus.inMinutes.remainder(60));
+      final s = twoDigits(surplus.inSeconds.remainder(60));
+      return "Memenuhi Jam Kerja +$h:$m:$s";
+    }
+  }
 
   factory AttendanceDetail.fromJson(Map<String, dynamic> json) => AttendanceDetail(
         id: json['id'] as int,
@@ -278,5 +331,6 @@ class AttendanceDetail {
         shiftName: json['shift_name'] as String?,
         shiftStart: json['shift_start'] as String?,
         shiftEnd: json['shift_end'] as String?,
+        workReport: json['work_report'] as String?,
       );
 }

@@ -61,12 +61,15 @@ class AttendanceRepository {
     required double lat,
     required double lng,
     required List<int> checkedItemIds,
+    String? workReport,
   }) async {
     final form = FormData.fromMap({
       'photo': await MultipartFile.fromFile(photoPath, filename: p.basename(photoPath)),
       'lat': lat.toString(),
       'lng': lng.toString(),
       'checklist_item_ids': checkedItemIds, // dio kirim sebagai multi-field
+      if (workReport != null && workReport.trim().isNotEmpty)
+        'work_report': workReport.trim(),
     });
     return callApi<AttendanceDetail>(
       () => ApiClient.instance.dio.post(

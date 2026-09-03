@@ -161,6 +161,23 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                               ],
                             ),
                           ),
+                        if (a.workingDurationStatusText != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: a.isWorkingDurationMet ? AppColors.successBg : AppColors.errorBg,
+                              borderRadius: BorderRadius.circular(AppSpacing.r8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(a.isWorkingDurationMet ? Icons.check_circle_rounded : Icons.cancel_rounded, size: 12, color: a.isWorkingDurationMet ? AppColors.success : AppColors.error),
+                                const SizedBox(width: 4),
+                                Text(a.workingDurationStatusText!,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: a.isWorkingDurationMet ? AppColors.successFg : AppColors.errorFg, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -196,20 +213,6 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                     if (a.checkOutLat != null)
                       _kv('Lokasi', Text('${_coord(a.checkOutLat)}, ${_coord(a.checkOutLng)}',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))),
-                    if (a.overtimeMinutes > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.s8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: AppColors.orangeBg,
-                              borderRadius: BorderRadius.circular(AppSpacing.rFull)),
-                          child: Text('Lembur +${a.overtimeMinutes} menit',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppColors.orangeFg,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                      ),
                     if (a.checkOutPhotoPath != null) ...[
                       const SizedBox(height: AppSpacing.s12),
                       _photo(repo.photoUrl(a.checkOutPhotoPath!)),
@@ -240,7 +243,7 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                           border: Border.all(
                               color: c.isChecked
                                   ? AppColors.success.withValues(alpha: 0.18)
-                                  : AppColors.border),
+                                  : AppColors.outlineVariant),
                         ),
                         child: Row(
                           children: [
@@ -255,7 +258,7 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                               child: Text(c.title,
                                   style: Theme.of(context)
                                       .textTheme
-                                      .titleSmall
+                                      .bodyMedium
                                       ?.copyWith(
                                           fontWeight: c.isChecked
                                               ? FontWeight.w600
@@ -268,6 +271,31 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                   ),
                 ),
               ],
+              // Laporan Kerja
+              if (a.workReport != null && a.workReport!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.s12),
+                AppSectionCard(
+                  title: 'Laporan Kerja',
+                  icon: Icons.edit_note_rounded,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(AppSpacing.r12),
+                      border: Border.all(color: AppColors.outlineVariant, width: 0.8),
+                    ),
+                    child: Text(
+                      a.workReport!,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            height: 1.6,
+                            color: AppColors.textPrimary,
+                          ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.s16),
             ],
           );
         },

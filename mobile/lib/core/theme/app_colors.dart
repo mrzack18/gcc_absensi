@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens — light only, biru korporat #1A73E8.
+/// Design tokens — light only, vibrant modern blue.
 abstract class AppColors {
-  static const primary = Color(0xFF1A73E8);
-  static const primaryDark = Color(0xFF1557B0);
-  static const primaryContainer = Color(0xFFD6E4FF);
-  static const onPrimaryContainer = Color(0xFF001E4D);
+  static const primary = Color(0xFF2563EB); // Vibrant Blue
+  static const primaryDark = Color(0xFF1D4ED8);
+  static const primaryContainer = Color(0xFFDBEAFE);
+  static const onPrimaryContainer = Color(0xFF1E3A8A);
 
   static const surface = Color(0xFFF8FAFC);
   static const surfaceContainer = Color(0xFFFFFFFF);
@@ -13,31 +13,36 @@ abstract class AppColors {
   static const outlineVariant = Color(0xFFE2E8F0);
   static const outline = Color(0xFFCBD5E1);
 
-  // Netral tambahan — jangan hardcode abu di page, pakai token ini.
+  // Netral tambahan
   static const border = outlineVariant;
   static const disabled = Color(0xFF94A3B8);
   static const scrim = Color(0x800F172A);
 
-  // Gradient primer terpusat — dipakai login, drawer header, greeting dashboard.
+  // Gradient primer terpusat
   static const gradientPrimary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [primary, primaryDark],
   );
 
-  // Shadow token — ganti BoxShadow manual di page.
+  // Shadow token — Softer, multi-layered glass-like shadows
   static List<BoxShadow> get shadowSm => [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
+          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
         ),
       ];
   static List<BoxShadow> get shadowMd => [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.08),
-          blurRadius: 20,
-          offset: const Offset(0, 8),
+          color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
+        ),
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
         ),
       ];
 

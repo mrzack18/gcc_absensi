@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -28,6 +29,7 @@ class AppListItem extends StatelessWidget {
     this.badge,
     this.trailing,
     this.onTap,
+    this.animationDelay = Duration.zero,
   });
 
   final String title;
@@ -39,35 +41,43 @@ class AppListItem extends StatelessWidget {
   final Widget? badge;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final Duration animationDelay;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Material(
-      color: AppColors.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.r16),
-        side: const BorderSide(color: AppColors.border),
-      ),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.r16),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        splashColor: AppColors.primary.withValues(alpha: 0.06),
+        highlightColor: AppColors.primary.withValues(alpha: 0.04),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainer,
+            borderRadius: BorderRadius.circular(AppSpacing.r16),
+            border: Border.all(color: AppColors.outlineVariant, width: 0.8),
+            boxShadow: AppColors.shadowSm,
+          ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Avatar
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: avatarBg,
                   borderRadius: BorderRadius.circular(AppSpacing.r12),
                 ),
                 child: Center(
                   child: avatarIcon != null
-                      ? Icon(avatarIcon, color: avatarColor, size: 22)
+                      ? Icon(avatarIcon, color: avatarColor, size: 20)
                       : Text(
-                          avatarLetter ?? '?',
-                          style: TextStyle(
+                          (avatarLetter ?? '?').toUpperCase(),
+                          style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: avatarColor,
                           ),
@@ -75,27 +85,40 @@ class AppListItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.s12),
+              // Content
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: Theme.of(context).textTheme.titleSmall),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (badge != null) ...[
+                          const SizedBox(width: AppSpacing.s8),
+                          badge!,
+                        ],
+                      ],
+                    ),
+                    if (meta.isNotEmpty) const SizedBox(height: 4),
                     for (var i = 0; i < meta.length; i++) ...[
-                      const SizedBox(height: 2),
+                      if (i > 0) const SizedBox(height: 2),
                       Text(
                         meta[i],
-                        style:
-                            Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: i == 0
-                                      ? AppColors.textSecondary
-                                      : AppColors.textTertiary,
-                                ),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: i == 0
+                              ? AppColors.textSecondary
+                              : AppColors.textTertiary,
+                          height: 1.4,
+                        ),
                       ),
-                    ],
-                    if (badge != null) ...[
-                      const SizedBox(height: 4),
-                      badge!,
                     ],
                   ],
                 ),
@@ -108,6 +131,6 @@ class AppListItem extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ).animate(delay: animationDelay).fade(duration: 300.ms).slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -31,11 +32,11 @@ class AppEmptyState extends StatelessWidget {
               height: 72,
               decoration: BoxDecoration(
                 color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(AppSpacing.r16),
-                border: Border.all(color: AppColors.outlineVariant),
+                borderRadius: BorderRadius.circular(AppSpacing.r24),
+                border: Border.all(color: AppColors.outlineVariant, width: 0.8),
               ),
-              child: Icon(icon, size: 36, color: AppColors.textTertiary),
-            ),
+              child: Icon(icon, size: 32, color: AppColors.primary.withValues(alpha: 0.6)),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.05, duration: 2.seconds, curve: Curves.easeInOutSine),
             const SizedBox(height: AppSpacing.s16),
             Text(title,
                 textAlign: TextAlign.center,
@@ -47,15 +48,20 @@ class AppEmptyState extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium),
             ],
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.s20),
-              OutlinedButton.icon(
+              const SizedBox(height: AppSpacing.s24),
+              FilledButton.icon(
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(actionLabel!),
                 onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(160, 48),
+                  backgroundColor: AppColors.primaryContainer,
+                  foregroundColor: AppColors.primaryDark,
+                ),
               ),
             ],
           ],
-        ),
+        ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
       ),
     );
   }
@@ -75,14 +81,14 @@ class AppErrorState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
-                borderRadius: BorderRadius.circular(AppSpacing.rFull),
+                borderRadius: BorderRadius.circular(AppSpacing.r24),
               ),
-              child: const Icon(Icons.error_outline, color: AppColors.error, size: 28),
-            ),
+              child: const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 32),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).shake(duration: 1.seconds, hz: 2, curve: Curves.easeInOut),
             const SizedBox(height: AppSpacing.s16),
             Text('Terjadi kesalahan',
                 style: Theme.of(context).textTheme.titleMedium),
@@ -90,15 +96,19 @@ class AppErrorState extends StatelessWidget {
             Text(message,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: AppSpacing.s20),
+            const SizedBox(height: AppSpacing.s24),
             FilledButton.icon(
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Coba lagi'),
               onPressed: onRetry,
-              style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(140, 48),
+                backgroundColor: AppColors.surfaceVariant,
+                foregroundColor: AppColors.textPrimary,
+              ),
             ),
           ],
-        ),
+        ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
       ),
     );
   }
@@ -147,36 +157,19 @@ class AppGridSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const AppSkeleton(withGrid: true, itemCount: 6);
 }
 
-class _ShimmerBox extends StatefulWidget {
+class _ShimmerBox extends StatelessWidget {
   const _ShimmerBox({required this.height});
   final double height;
   @override
-  State<_ShimmerBox> createState() => _ShimmerBoxState();
-}
-
-class _ShimmerBoxState extends State<_ShimmerBox> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, __) {
-        return Container(
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.r12),
-            gradient: LinearGradient(
-              begin: Alignment(-1 + 2 * _c.value, 0),
-              end: Alignment(1 + 2 * _c.value, 0),
-              colors: const [Color(0xFFF1F5F9), Color(0xFFE2E8F0), Color(0xFFF1F5F9)],
-            ),
-            border: Border.all(color: AppColors.outlineVariant),
-          ),
-        );
-      },
-    );
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(AppSpacing.r16),
+        border: Border.all(color: AppColors.outlineVariant, width: 0.5),
+      ),
+    ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 1200.ms, color: Colors.white.withValues(alpha: 0.5));
   }
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -67,7 +68,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 color: Colors.white.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-            ),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.1, duration: 4.seconds, curve: Curves.easeInOutSine),
           ),
           Positioned(
             top: 40,
@@ -79,7 +80,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 color: Colors.white.withValues(alpha: 0.06),
                 shape: BoxShape.circle,
               ),
-            ),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.15, duration: 3.5.seconds, curve: Curves.easeInOutSine),
           ),
           SafeArea(
             child: Center(
@@ -96,7 +97,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         height: 72,
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(AppSpacing.r16),
+                          borderRadius: BorderRadius.circular(AppSpacing.r20),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.12),
@@ -106,17 +107,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ],
                         ),
                         child: const Icon(Icons.fingerprint_rounded, size: 40, color: AppColors.primary),
-                      ),
+                      ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
                       const SizedBox(height: AppSpacing.s16),
                       Text(
                         'GCC Absensi',
                         style: textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                      ),
+                      ).animate().fade(delay: 200.ms, duration: 400.ms).slideY(begin: 0.2, end: 0, curve: Curves.easeOutQuad),
                       const SizedBox(height: AppSpacing.s4),
                       Text(
                         'Sistem Absensi Pegawai',
                         style: textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
-                      ),
+                      ).animate().fade(delay: 300.ms, duration: 400.ms).slideY(begin: 0.2, end: 0, curve: Curves.easeOutQuad),
                       const SizedBox(height: AppSpacing.s32),
                       // Form card
                       AppCard(
@@ -126,11 +127,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text('Masuk ke akun',
-                                  style: textTheme.titleLarge?.copyWith(fontSize: 20)),
+                              Text('Masuk ke akun', style: textTheme.titleLarge),
                               const SizedBox(height: AppSpacing.s4),
                               Text('Gunakan email dan password yang terdaftar',
-                                  style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                                  style: textTheme.bodySmall),
                               const SizedBox(height: AppSpacing.s24),
                               if (state.error != null)
                                 Container(
@@ -148,8 +148,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       const SizedBox(width: AppSpacing.s8),
                                       Expanded(
                                         child: Text(state.error!,
-                                            style: const TextStyle(
-                                                color: AppColors.errorFg, fontSize: 13, fontWeight: FontWeight.w500)),
+                                            style: textTheme.bodySmall?.copyWith(color: AppColors.errorFg, fontWeight: FontWeight.w600)),
                                       ),
                                     ],
                                   ),
@@ -199,16 +198,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               Center(
                                 child: Text(
                                   'Lupa password? Hubungi admin',
-                                  style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+                                  style: textTheme.bodySmall,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
+                      ).animate().fade(delay: 400.ms, duration: 500.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
                       const SizedBox(height: AppSpacing.s16),
                       Text('GCC Absensi v0.1 • Aman & Terverifikasi',
-                          style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary, fontSize: 11)),
+                          style: textTheme.labelSmall?.copyWith(color: AppColors.textTertiary)).animate().fade(delay: 600.ms),
                     ],
                   ),
                 ),

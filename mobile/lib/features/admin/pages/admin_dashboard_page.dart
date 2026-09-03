@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:flutter_animate/flutter_animate.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_errors.dart';
@@ -189,7 +191,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                 ),
               ],
             ),
-          ),
+          ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
           if (hasFilter) ...[
             const SizedBox(height: AppSpacing.s12),
             Wrap(
@@ -265,12 +267,12 @@ class _SummaryGrid extends StatelessWidget {
       final isNarrow = c.maxWidth < 360;
       final cross = isNarrow ? 2 : 3;
       final cards = [
-        AppStatCard(label: 'Total Pegawai', value: counts.totalEmployees, color: AppColors.primary, icon: Icons.groups_rounded),
-        AppStatCard(label: 'Hadir', value: counts.hadir, color: AppColors.success, icon: Icons.check_circle_rounded),
-        AppStatCard(label: 'Terlambat', value: counts.terlambat, color: AppColors.warning, icon: Icons.schedule_rounded),
-        AppStatCard(label: 'Belum Hadir', value: counts.belumHadir, color: AppColors.error, icon: Icons.person_off_rounded),
-        AppStatCard(label: 'Sedang Kerja', value: counts.sedangKerja, color: AppColors.info, icon: Icons.work_history_rounded),
-        AppStatCard(label: 'Sudah Checkout', value: counts.sudahCheckout, color: const Color(0xFF0D9488), icon: Icons.logout_rounded),
+        AppStatCard(label: 'Total Pegawai', value: counts.totalEmployees, color: AppColors.primary, icon: Icons.groups_rounded, delay: 0.ms),
+        AppStatCard(label: 'Hadir', value: counts.hadir, color: AppColors.success, icon: Icons.check_circle_rounded, delay: 50.ms),
+        AppStatCard(label: 'Terlambat', value: counts.terlambat, color: AppColors.warning, icon: Icons.schedule_rounded, delay: 100.ms),
+        AppStatCard(label: 'Belum Hadir', value: counts.belumHadir, color: AppColors.error, icon: Icons.person_off_rounded, delay: 150.ms),
+        AppStatCard(label: 'Sedang Kerja', value: counts.sedangKerja, color: AppColors.info, icon: Icons.work_history_rounded, delay: 200.ms),
+        AppStatCard(label: 'Sudah Checkout', value: counts.sudahCheckout, color: const Color(0xFF0D9488), icon: Icons.logout_rounded, delay: 250.ms),
       ];
       return GridView.builder(
         shrinkWrap: true,

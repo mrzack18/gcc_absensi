@@ -81,7 +81,10 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                               fontWeight: FontWeight.w600,
                             )),
                     const SizedBox(height: AppSpacing.s8),
-                    Row(
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      runSpacing: AppSpacing.s8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -99,8 +102,24 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.s8),
                         AppStatusChip.attendance(a.status),
+                        if (a.workingDurationStatusText != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: a.isWorkingDurationMet ? AppColors.successBg : AppColors.errorBg,
+                              borderRadius: BorderRadius.circular(AppSpacing.r8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(a.isWorkingDurationMet ? Icons.check_circle_rounded : Icons.cancel_rounded, size: 12, color: a.isWorkingDurationMet ? AppColors.success : AppColors.error),
+                                const SizedBox(width: 4),
+                                Text(a.workingDurationStatusText!,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: a.isWorkingDurationMet ? AppColors.successFg : AppColors.errorFg, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -113,8 +132,8 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _kv('Waktu', Text(_fmt(a.checkInAt), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                    if (a.checkInLat != null) _kv('Lokasi', Text('${_coord(a.checkInLat)}, ${_coord(a.checkInLng)}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+                    _kv('Waktu', Text(_fmt(a.checkInAt), style: Theme.of(context).textTheme.titleSmall)),
+                    if (a.checkInLat != null) _kv('Lokasi', Text('${_coord(a.checkInLat)}, ${_coord(a.checkInLng)}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))),
                     if (a.checkInPhotoPath != null) ...[
                       const SizedBox(height: AppSpacing.s12),
                       ClipRRect(
@@ -141,18 +160,8 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _kv('Waktu', Text(_fmt(a.checkOutAt), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                    if (a.checkOutLat != null) _kv('Lokasi', Text('${_coord(a.checkOutLat)}, ${_coord(a.checkOutLng)}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                    if (a.overtimeMinutes > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.s8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: AppColors.orangeBg, borderRadius: BorderRadius.circular(AppSpacing.rFull)),
-                          child: Text('Lembur +${a.overtimeMinutes} menit',
-                              style: const TextStyle(color: AppColors.orangeFg, fontSize: 11, fontWeight: FontWeight.w700)),
-                        ),
-                      ),
+                    _kv('Waktu', Text(_fmt(a.checkOutAt), style: Theme.of(context).textTheme.titleSmall)),
+                    if (a.checkOutLat != null) _kv('Lokasi', Text('${_coord(a.checkOutLat)}, ${_coord(a.checkOutLng)}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))),
                     if (a.checkOutPhotoPath != null) ...[
                       const SizedBox(height: AppSpacing.s12),
                       ClipRRect(
@@ -196,7 +205,13 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                             Icon(c.isChecked ? Icons.check_circle_rounded : Icons.circle_outlined,
                                 size: 20, color: c.isChecked ? AppColors.success : AppColors.textTertiary),
                             const SizedBox(width: AppSpacing.s8),
-                            Expanded(child: Text(c.title, style: TextStyle(fontSize: 13, fontWeight: c.isChecked ? FontWeight.w600 : FontWeight.w400))),
+                            Expanded(
+                              child: Text(
+                                c.title,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontWeight: c.isChecked ? FontWeight.w600 : FontWeight.w400),
+                              ),
+                            ),
                           ],
                         ),
                       );
@@ -204,6 +219,31 @@ class _AttendanceDetailPageState extends ConsumerState<AttendanceDetailPage> {
                   ),
                 ),
               ],
+              // Laporan Kerja
+              if (a.workReport != null && a.workReport!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.s12),
+                AppSectionCard(
+                  title: 'Laporan Kerja',
+                  icon: Icons.edit_note_rounded,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(AppSpacing.r12),
+                      border: Border.all(color: AppColors.outlineVariant, width: 0.8),
+                    ),
+                    child: Text(
+                      a.workReport!,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            height: 1.6,
+                            color: AppColors.textPrimary,
+                          ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.s16),
             ],
           );
         },

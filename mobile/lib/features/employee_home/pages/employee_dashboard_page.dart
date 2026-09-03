@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:flutter_animate/flutter_animate.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
@@ -397,7 +399,7 @@ class _Greeting extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).animate().fade(duration: 400.ms).slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad);
   }
 }
 
@@ -455,7 +457,7 @@ class _ScheduleCard extends StatelessWidget {
                 AppStatusChip.schedule(s.status),
               ],
             ),
-    );
+    ).animate().fade(delay: 100.ms, duration: 400.ms).slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad);
   }
 }
 
@@ -497,7 +499,7 @@ class _AttendanceStatusCard extends StatelessWidget {
                       )),
               ],
             ),
-    );
+    ).animate().fade(delay: 200.ms, duration: 400.ms).slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad);
   }
 
   Widget _kv(String k, Widget v) => Padding(
