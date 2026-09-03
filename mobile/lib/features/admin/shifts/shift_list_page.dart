@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_errors.dart';
+import '../../../core/widgets/app_form_dialog.dart';
+import '../../../core/widgets/app_list_item.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../data/repositories/shift_repository.dart';
 import '../widgets/admin_drawer.dart';
@@ -39,7 +43,7 @@ class _ShiftListPageState extends ConsumerState<ShiftListPage> {
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) return const AppListSkeleton();
-          if (snap.hasError) return AppErrorState(message: snap.error.toString(), onRetry: _reload);
+          if (snap.hasError) return AppErrorState(message: AppErrors.message(snap.error!), onRetry: _reload);
           final list = snap.data as List;
           if (list.isEmpty) {
             return AppEmptyState(
@@ -54,40 +58,23 @@ class _ShiftListPageState extends ConsumerState<ShiftListPage> {
             onRefresh: () async => _reload(),
             color: AppColors.primary,
             child: ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.s16),
+              padding: const EdgeInsets.all(AppSpacing.pagePadding),
               itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s12),
               itemBuilder: (_, i) {
                 final s = list[i];
                 final isActive = s.isActive as bool;
-                return Material(
-                  color: AppColors.surfaceContainer,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.r12), side: const BorderSide(color: AppColors.outlineVariant)),
-                  child: InkWell(
-                    onTap: () => _openForm(context, existing: s).then((c){ if(c==true) _reload();}),
-                    borderRadius: BorderRadius.circular(AppSpacing.r12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s12),
-                      child: Row(children: [
-                        Container(
-                          width: 44, height: 44,
-                          decoration: BoxDecoration(color: isActive ? AppColors.primaryContainer : AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppSpacing.r12)),
-                          child: Icon(Icons.schedule_rounded, color: isActive ? AppColors.primary : AppColors.textTertiary, size: 22),
-                        ),
-                        const SizedBox(width: AppSpacing.s12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(s.name as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                          const SizedBox(height: 2),
-                          Text('${s.startTime} – ${s.endTime} • toleransi ${s.lateToleranceMin}m', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                        ])),
-                        const SizedBox(width: AppSpacing.s8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: isActive ? AppColors.successBg : AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppSpacing.rFull), border: Border.all(color: isActive ? AppColors.success.withValues(alpha: 0.2) : AppColors.outlineVariant)),
-                          child: Text(isActive ? 'Aktif' : 'Nonaktif', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? AppColors.successFg : AppColors.textSecondary)),
-                        ),
-                      ]),
-                    ),
+                return AppListItem(
+                  title: s.name as String,
+                  meta: ['${s.startTime} – ${s.endTime} • toleransi ${s.lateToleranceMin}m'],
+                  avatarIcon: Icons.schedule_rounded,
+                  avatarColor: isActive ? AppColors.primary : AppColors.textTertiary,
+                  avatarBg: isActive ? AppColors.primaryContainer : AppColors.surfaceVariant,
+                  onTap: () => _openForm(context, existing: s).then((c){ if(c==true) _reload();}),
+                  badge: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: isActive ? AppColors.successBg : AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppSpacing.rFull), border: Border.all(color: isActive ? AppColors.success.withValues(alpha: 0.2) : AppColors.border)),
+                    child: Text(isActive ? 'Aktif' : 'Nonaktif', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? AppColors.successFg : AppColors.textSecondary)),
                   ),
                 );
               },
@@ -138,28 +125,25 @@ class _ShiftFormDialogState extends ConsumerState<_ShiftFormDialog> {
       final repo = ref.read(shiftRepositoryProvider);
       if (widget.existing == null) await repo.create(body); else await repo.update(widget.existing.id as int, body);
       if (mounted) Navigator.of(context).pop(true);
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'))); } finally { if (mounted) setState(()=>_saving=false); }
+    } catch (e) { if (mounted) AppSnackbar.error(context, AppErrors.message(e)); } finally { if (mounted) setState(()=>_saving=false); }
   }
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
-    return AlertDialog(
-      title: Text(isEdit ? 'Edit Shift' : 'Tambah Shift'),
-      content: Form(key: _formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return AppFormDialog(
+      title: isEdit ? 'Edit Shift' : 'Tambah Shift',
+      formKey: _formKey,
+      saving: _saving,
+      onSave: _save,
+      children: [
         TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Nama shift', hintText: 'Contoh: Shift Pagi'), validator: (v)=>(v==null||v.trim().length<2)?'Minimal 2 karakter':null),
-        const SizedBox(height: AppSpacing.s12),
         Row(children: [
           Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.login_rounded, size: 16), label: Text('Masuk ${_fmt(_start)}'), onPressed: ()=>_pick(true))),
           const SizedBox(width: AppSpacing.s8),
           Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.logout_rounded, size: 16), label: Text('Pulang ${_fmt(_end)}'), onPressed: ()=>_pick(false))),
         ]),
-        const SizedBox(height: AppSpacing.s12),
-        Row(children: [const Text('Toleransi:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), const SizedBox(width: AppSpacing.s12), Expanded(child: Slider(value: _tolerance.toDouble(), min: 0, max: 60, divisions: 12, label: '$_tolerance m', activeColor: AppColors.primary, onChanged: (v)=>setState(()=>_tolerance=v.toInt()))), Text('${_tolerance}m', style: const TextStyle(fontWeight: FontWeight.w700))]),
+        Row(children: [Text('Toleransi:', style: Theme.of(context).textTheme.titleSmall), const SizedBox(width: AppSpacing.s12), Expanded(child: Slider(value: _tolerance.toDouble(), min: 0, max: 60, divisions: 12, label: '$_tolerance m', activeColor: AppColors.primary, onChanged: (v)=>setState(()=>_tolerance=v.toInt()))), Text('${_tolerance}m', style: const TextStyle(fontWeight: FontWeight.w700))]),
         SwitchListTile(value: _active, onChanged: (v)=>setState(()=>_active=v), title: const Text('Aktif', style: TextStyle(fontWeight: FontWeight.w600)), contentPadding: EdgeInsets.zero, activeThumbColor: AppColors.primary),
-      ]))),
-      actions: [
-        TextButton(onPressed: _saving?null:()=>Navigator.of(context).pop(false), child: const Text('Batal')),
-        FilledButton(onPressed: _saving?null:_save, child: _saving?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color: Colors.white)):const Text('Simpan')),
       ],
     );
   }

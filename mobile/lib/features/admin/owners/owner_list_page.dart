@@ -4,7 +4,12 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_confirm_dialog.dart';
+import '../../../core/widgets/app_errors.dart';
+import '../../../core/widgets/app_form_dialog.dart';
+import '../../../core/widgets/app_list_item.dart';
+import '../../../core/widgets/app_search_bar.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../data/models/owner.dart';
 import '../../../data/repositories/owner_repository.dart';
@@ -43,55 +48,30 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
     });
   }
 
-  void _showFormDialog([Owner? owner]) {
-    showModalBottomSheet(
+  Future<void> _openForm([Owner? owner]) async {
+    final ok = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _OwnerFormSheet(
-        owner: owner,
-        onSaved: () {
-          Navigator.pop(ctx);
-          _load();
-        },
-      ),
+      builder: (_) => _OwnerFormDialog(existing: owner),
     );
+    if (ok == true) _load();
   }
 
-  void _confirmDelete(Owner owner) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Owner'),
-        content: Text('Yakin hapus "${owner.name}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await ref.read(ownerRepositoryProvider).delete(owner.id);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Owner berhasil dihapus')),
-                );
-                _load();
-              } catch (e) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Gagal: $e')),
-                );
-              }
-            },
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+  Future<void> _delete(Owner owner) async {
+    final confirm = await AppConfirmDialog.show(
+      context,
+      title: 'Hapus Owner',
+      message: 'Yakin hapus "${owner.name}"?',
     );
+    if (!confirm) return;
+    try {
+      await ref.read(ownerRepositoryProvider).delete(owner.id);
+      if (!mounted) return;
+      AppSnackbar.success(context, 'Owner berhasil dihapus');
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.error(context, AppErrors.message(e));
+    }
   }
 
   @override
@@ -103,35 +83,19 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
       drawer: const AdminDrawer(),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s12,
-              AppSpacing.s16,
-              AppSpacing.s8,
-            ),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Cari owner...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 22),
-                suffixIcon: _search.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 20),
-                        onPressed: () {
-                          _search = '';
-                          _searchController.clear();
-                          _load();
-                        },
-                      ),
-                isDense: true,
-              ),
-              onSubmitted: (v) {
-                _search = v.trim();
-                _load();
-              },
-            ),
+          AppSearchBar(
+            controller: _searchController,
+            hintText: 'Cari owner...',
+            hasQuery: _search.isNotEmpty,
+            onSubmitted: (v) {
+              _search = v.trim();
+              _load();
+            },
+            onClear: () {
+              _search = '';
+              _searchController.clear();
+              _load();
+            },
           ),
           Expanded(
             child: FutureBuilder<List<Owner>>(
@@ -143,97 +107,45 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
                 }
                 if (snap.hasError) {
                   return AppErrorState(
-                      message: snap.error.toString(), onRetry: () => _load());
+                      message: AppErrors.message(snap.error!),
+                      onRetry: () => _load());
                 }
                 final owners = snap.data!;
                 if (owners.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.person_off_outlined,
-                            size: 64, color: AppColors.textTertiary),
-                        const SizedBox(height: AppSpacing.s12),
-                        Text(
-                          'Belum ada owner',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
+                  return AppEmptyState(
+                    icon: Icons.person_off_outlined,
+                    title: 'Belum ada owner',
+                    subtitle: 'Tambahkan owner baru untuk memulai.',
+                    actionLabel: 'Tambah Owner',
+                    onAction: () => _openForm(),
                   );
                 }
                 return RefreshIndicator(
                   color: AppColors.primary,
                   onRefresh: () async => _load(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    padding: const EdgeInsets.all(AppSpacing.pagePadding),
                     itemCount: owners.length,
                     separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.s8),
+                        const SizedBox(height: AppSpacing.s12),
                     itemBuilder: (_, i) {
                       final o = owners[i];
-                      return AppCard(
-                        onTap: () => _showFormDialog(o),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                borderRadius:
-                                    BorderRadius.circular(AppSpacing.r12),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  o.name.isNotEmpty
-                                      ? o.name[0].toUpperCase()
-                                      : 'O',
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 20,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.s12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    o.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(o.email,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall),
-                                  if (o.createdAt != null)
-                                    Text(
-                                      'Dibuat: ${DateFormat('dd MMM yyyy').format(DateTime.parse(o.createdAt!).toLocal())}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: AppColors.textTertiary,
-                                            fontSize: 11,
-                                          ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded,
-                                  size: 20),
-                              color: AppColors.textTertiary,
-                              onPressed: () => _confirmDelete(o),
-                            ),
-                          ],
+                      return AppListItem(
+                        title: o.name,
+                        meta: [
+                          o.email,
+                          if (o.createdAt != null)
+                            'Dibuat: ${DateFormat('dd MMM yyyy').format(DateTime.parse(o.createdAt!).toLocal())}',
+                        ],
+                        avatarLetter: o.name.isNotEmpty
+                            ? o.name[0].toUpperCase()
+                            : 'O',
+                        onTap: () => _openForm(o),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded,
+                              size: 20),
+                          color: AppColors.textTertiary,
+                          onPressed: () => _delete(o),
                         ),
                       );
                     },
@@ -244,36 +156,36 @@ class _OwnerListPageState extends ConsumerState<OwnerListPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showFormDialog(),
-        child: const Icon(Icons.add),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Owner'),
       ),
     );
   }
 }
 
-class _OwnerFormSheet extends ConsumerStatefulWidget {
-  const _OwnerFormSheet({this.owner, required this.onSaved});
-  final Owner? owner;
-  final VoidCallback onSaved;
+class _OwnerFormDialog extends ConsumerStatefulWidget {
+  const _OwnerFormDialog({this.existing});
+  final Owner? existing;
 
   @override
-  ConsumerState<_OwnerFormSheet> createState() => _OwnerFormSheetState();
+  ConsumerState<_OwnerFormDialog> createState() => _OwnerFormDialogState();
 }
 
-class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
+class _OwnerFormDialogState extends ConsumerState<_OwnerFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _emailCtrl;
   late final TextEditingController _passCtrl;
-  bool _busy = false;
+  bool _saving = false;
   bool _obscurePass = true;
 
   @override
   void initState() {
     super.initState();
-    _nameCtrl = TextEditingController(text: widget.owner?.name ?? '');
-    _emailCtrl = TextEditingController(text: widget.owner?.email ?? '');
+    _nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
+    _emailCtrl = TextEditingController(text: widget.existing?.email ?? '');
     _passCtrl = TextEditingController();
   }
 
@@ -285,12 +197,12 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _busy = true);
+    setState(() => _saving = true);
     try {
       final repo = ref.read(ownerRepositoryProvider);
-      if (widget.owner == null) {
+      if (widget.existing == null) {
         await repo.create(
           name: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
@@ -298,128 +210,70 @@ class _OwnerFormSheetState extends ConsumerState<_OwnerFormSheet> {
         );
       } else {
         await repo.update(
-          widget.owner!.id,
+          widget.existing!.id,
           name: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
           password: _passCtrl.text.isNotEmpty ? _passCtrl.text : null,
         );
       }
-      widget.onSaved();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal: $e')),
-      );
-      setState(() => _busy = false);
+      AppSnackbar.error(context, AppErrors.message(e));
+      setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isEdit = widget.owner != null;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceContainer,
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppSpacing.r16)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.s16,
-        AppSpacing.s12,
-        AppSpacing.s16,
-        MediaQuery.of(context).viewInsets.bottom + AppSpacing.s16,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            Text(
-              isEdit ? 'Edit Owner' : 'Tambah Owner',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            TextFormField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Nama'),
-              textCapitalization: TextCapitalization.words,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextFormField(
-              controller: _emailCtrl,
-              decoration: const InputDecoration(labelText: 'Email'),
-              keyboardType: TextInputType.emailAddress,
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
-                if (!v.contains('@')) return 'Email tidak valid';
-                return null;
-              },
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextFormField(
-              controller: _passCtrl,
-              obscureText: _obscurePass,
-              decoration: InputDecoration(
-                labelText: isEdit
-                    ? 'Password Baru (kosongkan jika tidak diubah)'
-                    : 'Password',
-                suffixIcon: IconButton(
-                  icon: Icon(
-                      _obscurePass ? Icons.visibility_off : Icons.visibility),
-                  onPressed: () =>
-                      setState(() => _obscurePass = !_obscurePass),
-                ),
-              ),
-              validator: isEdit
-                  ? null
-                  : (v) {
-                      if (v == null || v.isEmpty) return 'Password wajib diisi';
-                      if (v.length < 6) return 'Minimal 6 karakter';
-                      return null;
-                    },
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => Navigator.pop(context),
-                    child: const Text('Batal'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : Text(isEdit ? 'Simpan' : 'Buat'),
-                  ),
-                ),
-              ],
-            ),
-          ],
+    final isEdit = widget.existing != null;
+    return AppFormDialog(
+      title: isEdit ? 'Edit Owner' : 'Tambah Owner',
+      formKey: _formKey,
+      saving: _saving,
+      onSave: _save,
+      saveLabel: isEdit ? 'Simpan' : 'Buat',
+      children: [
+        TextFormField(
+          controller: _nameCtrl,
+          decoration: const InputDecoration(labelText: 'Nama'),
+          textCapitalization: TextCapitalization.words,
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
         ),
-      ),
+        TextFormField(
+          controller: _emailCtrl,
+          decoration: const InputDecoration(labelText: 'Email'),
+          keyboardType: TextInputType.emailAddress,
+          validator: (v) {
+            if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
+            if (!v.contains('@')) return 'Email tidak valid';
+            return null;
+          },
+        ),
+        TextFormField(
+          controller: _passCtrl,
+          obscureText: _obscurePass,
+          decoration: InputDecoration(
+            labelText: isEdit
+                ? 'Password Baru (kosongkan jika tidak diubah)'
+                : 'Password',
+            suffixIcon: IconButton(
+              icon: Icon(
+                  _obscurePass ? Icons.visibility_off : Icons.visibility),
+              onPressed: () =>
+                  setState(() => _obscurePass = !_obscurePass),
+            ),
+          ),
+          validator: isEdit
+              ? null
+              : (v) {
+                  if (v == null || v.isEmpty) return 'Password wajib diisi';
+                  if (v.length < 6) return 'Minimal 6 karakter';
+                  return null;
+                },
+        ),
+      ],
     );
   }
 }

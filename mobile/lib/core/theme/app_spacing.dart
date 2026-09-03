@@ -23,4 +23,10 @@ abstract class AppSpacing {
   static const EdgeInsets h12 = EdgeInsets.symmetric(horizontal: s12);
   static const EdgeInsets v8 = EdgeInsets.symmetric(vertical: s8);
   static const EdgeInsets v12 = EdgeInsets.symmetric(vertical: s12);
+
+  // Standar page — pakai ini, jangan angka mentah.
+  static const double pagePadding = s16;
+  static const double cardPadding = s12;
+  static const double sectionGap = s20;
+  static const double maxContentWidth = 640;
 }

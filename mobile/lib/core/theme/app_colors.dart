@@ -13,6 +13,34 @@ abstract class AppColors {
   static const outlineVariant = Color(0xFFE2E8F0);
   static const outline = Color(0xFFCBD5E1);
 
+  // Netral tambahan — jangan hardcode abu di page, pakai token ini.
+  static const border = outlineVariant;
+  static const disabled = Color(0xFF94A3B8);
+  static const scrim = Color(0x800F172A);
+
+  // Gradient primer terpusat — dipakai login, drawer header, greeting dashboard.
+  static const gradientPrimary = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primary, primaryDark],
+  );
+
+  // Shadow token — ganti BoxShadow manual di page.
+  static List<BoxShadow> get shadowSm => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.04),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ];
+  static List<BoxShadow> get shadowMd => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.08),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ];
+
   static const textPrimary = Color(0xFF0F172A);
   static const textSecondary = Color(0xFF475569);
   static const textTertiary = Color(0xFF94A3B8);

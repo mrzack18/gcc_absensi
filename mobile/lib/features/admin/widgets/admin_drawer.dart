@@ -44,13 +44,9 @@ class AdminDrawer extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 48, AppSpacing.s16, AppSpacing.s16),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, 48, AppSpacing.pagePadding, AppSpacing.pagePadding),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: AppColors.gradientPrimary,
             ),
             child: Row(
               children: [
@@ -98,13 +94,13 @@ class AdminDrawer extends ConsumerWidget {
           _sectionLabel('OPERASIONAL'),
           ..._ops.map((e) => _tile(context, e, currentRoute)),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding, vertical: AppSpacing.s8),
             child: Divider(height: 1),
           ),
           _sectionLabel('MASTER DATA'),
           ...masterItems.map((e) => _tile(context, e, currentRoute)),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding, vertical: AppSpacing.s8),
             child: Divider(height: 1),
           ),
           _tileRaw(
@@ -120,9 +116,9 @@ class AdminDrawer extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.s8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pagePadding),
             child: Text('GCC Absensi v0.1',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary, fontWeight: FontWeight.w500)),
           ),
           const SizedBox(height: AppSpacing.s16),
         ],
@@ -156,10 +152,10 @@ class AdminDrawer extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 2),
       child: Material(
         color: selected ? AppColors.primaryContainer : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppSpacing.r12),
+        borderRadius: BorderRadius.circular(AppSpacing.r16),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.r12),
+          borderRadius: BorderRadius.circular(AppSpacing.r16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: 10),
             child: Row(
@@ -176,11 +172,10 @@ class AdminDrawer extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Text(title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? AppColors.primary : AppColors.textPrimary,
-                      )),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? AppColors.primary : AppColors.textPrimary,
+                          )),
                 ),
                 if (selected) const Icon(Icons.check_rounded, size: 16, color: AppColors.primary),
               ],

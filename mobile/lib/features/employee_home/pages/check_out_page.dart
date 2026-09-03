@@ -9,8 +9,10 @@ import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_errors.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_stepper.dart';
 import '../../../data/models/attendance.dart';
 import '../../../data/repositories/attendance_repository.dart';
 
@@ -91,7 +93,7 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
       Navigator.of(context).pop(true);
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = AppErrors.message(e);
         _busy = false;
       });
     }
@@ -112,38 +114,21 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
           }
           final bundle = snap.data!;
           final done = bundle.activeChecklists.isEmpty ? true : bundle.activeChecklists.every((e) => _checked[e.id] == true);
-          final progress = (_checked.values.where((v) => v).length / (bundle.activeChecklists.isEmpty ? 1 : bundle.activeChecklists.length));
-          // overall progress: checklist + location + photo
-          final locOk = _pos != null ? 0.3 : 0;
-          final photoOk = _photo != null ? 0.3 : 0;
-          final checkOk = bundle.activeChecklists.isEmpty ? 0.4 : progress * 0.4;
-          final total = locOk + photoOk + checkOk;
+          final checkedCount = _checked.values.where((v) => v).length;
+          final currentStep = !done ? 0 : (_pos == null ? 1 : (_photo == null ? 2 : 3));
 
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: total,
-                        minHeight: 4,
-                        backgroundColor: AppColors.outlineVariant,
-                        valueColor: const AlwaysStoppedAnimation(AppColors.warningFg),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('Checklist • Lokasi • Foto • Kirim',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),
-                  ],
+                padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, AppSpacing.s12, AppSpacing.pagePadding, 0),
+                child: AppStepper(
+                  labels: const ['Checklist', 'Lokasi', 'Foto', 'Kirim'],
+                  current: currentStep,
                 ),
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  padding: const EdgeInsets.all(AppSpacing.pagePadding),
                   children: [
                     _ChecklistCard(
                       items: bundle.activeChecklists,
@@ -157,10 +142,10 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
                     if (_error != null) ...[
                       const SizedBox(height: AppSpacing.s12),
                       Container(
-                        padding: const EdgeInsets.all(AppSpacing.s12),
+                        padding: const EdgeInsets.all(AppSpacing.cardPadding),
                         decoration: BoxDecoration(
                           color: AppColors.errorBg,
-                          borderRadius: BorderRadius.circular(AppSpacing.r12),
+                          borderRadius: BorderRadius.circular(AppSpacing.r16),
                           border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
                         ),
                         child: Row(
@@ -168,7 +153,7 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
                           children: [
                             const Icon(Icons.error_outline, size: 18, color: AppColors.error),
                             const SizedBox(width: AppSpacing.s8),
-                            Expanded(child: Text(_error!, style: const TextStyle(color: AppColors.errorFg, fontSize: 13))),
+                            Expanded(child: Text(_error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.errorFg, fontWeight: FontWeight.w500))),
                           ],
                         ),
                       ),
@@ -177,14 +162,14 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
                     // Checklist completion hint
                     if (!done && bundle.activeChecklists.isNotEmpty)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
                         decoration: BoxDecoration(
                           color: AppColors.warningBg,
-                          borderRadius: BorderRadius.circular(AppSpacing.r8),
+                          borderRadius: BorderRadius.circular(AppSpacing.r12),
                         ),
                         child: Text(
-                          '${_checked.values.where((v) => v).length}/${bundle.activeChecklists.length} checklist selesai — selesaikan semua untuk check-out',
-                          style: const TextStyle(color: AppColors.warningFg, fontSize: 12, fontWeight: FontWeight.w600),
+                          '$checkedCount/${bundle.activeChecklists.length} checklist selesai — selesaikan semua untuk check-out',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.warningFg, fontWeight: FontWeight.w600),
                         ),
                       ),
                   ],
@@ -192,13 +177,13 @@ class _CheckOutPageState extends ConsumerState<CheckOutPage> {
               ),
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  padding: const EdgeInsets.all(AppSpacing.pagePadding),
                   child: FilledButton.icon(
                     icon: _busy
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.logout_rounded, size: 18),
                     label: Text(_busy ? 'Mengirim...' : 'Kirim Check-out'),
-                    style: FilledButton.styleFrom(backgroundColor: AppColors.warningFg),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
                     onPressed: _busy ? null : () => _submit(bundle),
                   ),
                 ),
@@ -228,33 +213,36 @@ class _ChecklistCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: done == items.length && items.isNotEmpty ? AppColors.successBg : AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(AppSpacing.rFull),
-          border: Border.all(color: done == items.length && items.isNotEmpty ? AppColors.success.withValues(alpha: 0.2) : AppColors.outlineVariant),
+          border: Border.all(color: done == items.length && items.isNotEmpty ? AppColors.success.withValues(alpha: 0.2) : AppColors.border),
         ),
         child: Text('$done/${items.length}',
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: done == items.length && items.isNotEmpty ? AppColors.successFg : AppColors.textSecondary,
-                fontSize: 11, fontWeight: FontWeight.w700)),
+                fontWeight: FontWeight.w700)),
       ),
       child: items.isEmpty
           ? Text('Tidak ada checklist aktif.', style: Theme.of(context).textTheme.bodyMedium)
           : Column(
               children: items.map((it) {
                 final isChecked = checked[it.id] ?? false;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: AppSpacing.s8),
-                  decoration: BoxDecoration(
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  child: Material(
                     color: isChecked ? AppColors.successBg.withValues(alpha: 0.6) : AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(AppSpacing.r12),
-                    border: Border.all(color: isChecked ? AppColors.success.withValues(alpha: 0.2) : AppColors.outlineVariant),
-                  ),
-                  child: CheckboxListTile(
-                    dense: true,
-                    value: isChecked,
-                    activeColor: AppColors.success,
-                    title: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: isChecked ? FontWeight.w600 : FontWeight.w400, decoration: isChecked ? null : TextDecoration.none)),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    onChanged: (v) => onChanged(it.id, v),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSpacing.r16),
+                      side: BorderSide(color: isChecked ? AppColors.success.withValues(alpha: 0.2) : AppColors.border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: CheckboxListTile(
+                      dense: true,
+                      value: isChecked,
+                      activeColor: AppColors.success,
+                      title: Text(it.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: isChecked ? FontWeight.w600 : FontWeight.w400, decoration: isChecked ? null : TextDecoration.none)),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                      onChanged: (v) => onChanged(it.id, v),
+                    ),
                   ),
                 );
               }).toList(),
@@ -279,21 +267,21 @@ class _LocationCard extends StatelessWidget {
         style: IconButton.styleFrom(backgroundColor: AppColors.surfaceVariant),
       ),
       child: error != null && position == null
-          ? Text(error!, style: const TextStyle(color: AppColors.error, fontSize: 13))
+          ? Text(error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.error))
           : position == null
-              ? const Row(children: [
-                  SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                  SizedBox(width: AppSpacing.s12),
-                  Text('Mengambil lokasi...', style: TextStyle(color: AppColors.textSecondary)),
+              ? Row(children: [
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: AppSpacing.s12),
+                  Text('Mengambil lokasi...', style: Theme.of(context).textTheme.bodyMedium),
                 ])
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Lat ${position!.latitude.toStringAsFixed(6)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                    Text('Lng ${position!.longitude.toStringAsFixed(6)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    Text('Lat ${position!.latitude.toStringAsFixed(6)}', style: Theme.of(context).textTheme.titleSmall),
+                    Text('Lng ${position!.longitude.toStringAsFixed(6)}', style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 4),
                     Text('Akurasi ±${position!.accuracy.toStringAsFixed(0)} m',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
                   ],
                 ),
     );
@@ -317,8 +305,8 @@ class _PhotoCard extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(AppSpacing.r12),
-                  border: Border.all(color: AppColors.outlineVariant),
+                  borderRadius: BorderRadius.circular(AppSpacing.r16),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -329,14 +317,14 @@ class _PhotoCard extends StatelessWidget {
                       child: const Icon(Icons.image_outlined, size: 28, color: AppColors.textTertiary),
                     ),
                     const SizedBox(height: AppSpacing.s8),
-                    const Text('Belum ada foto', style: TextStyle(color: AppColors.textTertiary, fontSize: 13)),
+                    Text('Belum ada foto', style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
               ),
             )
           else
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.r12),
+              borderRadius: BorderRadius.circular(AppSpacing.r16),
               child: AspectRatio(aspectRatio: 4 / 3, child: Image.file(File(photo!.path), fit: BoxFit.cover)),
             ),
           const SizedBox(height: AppSpacing.s12),

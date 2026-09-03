@@ -5,7 +5,11 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_errors.dart';
 import '../../../core/widgets/app_filter_sheet.dart';
+import '../../../core/widgets/app_list_item.dart';
+import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_stat_card.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_status_chip.dart';
 import '../../../data/models/shift.dart';
@@ -153,32 +157,33 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.s16),
+        padding: const EdgeInsets.all(AppSpacing.pagePadding),
         children: [
           Container(
             padding: const EdgeInsets.all(AppSpacing.s16),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
+              gradient: AppColors.gradientPrimary,
               borderRadius: BorderRadius.circular(AppSpacing.r16),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
+              boxShadow: AppColors.shadowMd,
             ),
             child: Row(
               children: [
                 Container(
                   width: 44, height: 44,
-                  decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppSpacing.r12)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppSpacing.r12)),
                   child: Center(child: Text((user?.name.isNotEmpty ?? false) ? user!.name[0].toUpperCase() : 'A',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
                 ),
                 const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Halo, ${user?.name ?? "Admin"}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16)),
-                    Text(df.format(_date), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                    Text('Halo, ${user?.name ?? "Admin"}', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white)),
+                    Text(df.format(_date), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
                   ]),
                 ),
                 IconButton(
                   icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                  color: AppColors.primary,
                   onPressed: _pickDate,
                   style: IconButton.styleFrom(backgroundColor: Colors.white),
                 ),
@@ -211,7 +216,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                 return const AppGridSkeleton();
               }
               if (snap.hasError) {
-                return AppErrorState(message: snap.error.toString(), onRetry: _reload);
+                return AppErrorState(message: AppErrors.message(snap.error!), onRetry: _reload);
               }
               final summary = snap.data!;
               return Column(
@@ -219,12 +224,9 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                 children: [
                   _SummaryGrid(counts: summary.counts),
                   const SizedBox(height: AppSpacing.s16),
-                  Row(
-                    children: [
-                      Text('Rincian Pegawai', style: Theme.of(context).textTheme.titleMedium),
-                      const Spacer(),
-                      Text('${summary.rows.length} orang', style: Theme.of(context).textTheme.bodySmall),
-                    ],
+                  AppSectionHeader(
+                    title: 'Rincian Pegawai',
+                    countText: '${summary.rows.length} orang',
                   ),
                   const SizedBox(height: AppSpacing.s8),
                   if (summary.rows.isEmpty)
@@ -263,12 +265,12 @@ class _SummaryGrid extends StatelessWidget {
       final isNarrow = c.maxWidth < 360;
       final cross = isNarrow ? 2 : 3;
       final cards = [
-        _StatData('Total Pegawai', counts.totalEmployees, AppColors.primary, Icons.groups_rounded),
-        _StatData('Hadir', counts.hadir, AppColors.success, Icons.check_circle_rounded),
-        _StatData('Terlambat', counts.terlambat, AppColors.warning, Icons.schedule_rounded),
-        _StatData('Belum Hadir', counts.belumHadir, AppColors.error, Icons.person_off_rounded),
-        _StatData('Sedang Kerja', counts.sedangKerja, AppColors.info, Icons.work_history_rounded),
-        _StatData('Sudah Checkout', counts.sudahCheckout, const Color(0xFF0D9488), Icons.logout_rounded),
+        AppStatCard(label: 'Total Pegawai', value: counts.totalEmployees, color: AppColors.primary, icon: Icons.groups_rounded),
+        AppStatCard(label: 'Hadir', value: counts.hadir, color: AppColors.success, icon: Icons.check_circle_rounded),
+        AppStatCard(label: 'Terlambat', value: counts.terlambat, color: AppColors.warning, icon: Icons.schedule_rounded),
+        AppStatCard(label: 'Belum Hadir', value: counts.belumHadir, color: AppColors.error, icon: Icons.person_off_rounded),
+        AppStatCard(label: 'Sedang Kerja', value: counts.sedangKerja, color: AppColors.info, icon: Icons.work_history_rounded),
+        AppStatCard(label: 'Sudah Checkout', value: counts.sudahCheckout, color: const Color(0xFF0D9488), icon: Icons.logout_rounded),
       ];
       return GridView.builder(
         shrinkWrap: true,
@@ -280,52 +282,9 @@ class _SummaryGrid extends StatelessWidget {
           mainAxisSpacing: AppSpacing.s8,
         ),
         itemCount: cards.length,
-        itemBuilder: (_, i) => _StatCard(data: cards[i]),
+        itemBuilder: (_, i) => cards[i],
       );
     });
-  }
-}
-
-class _StatData {
-  const _StatData(this.label, this.value, this.color, this.icon);
-  final String label;
-  final int value;
-  final Color color;
-  final IconData icon;
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.data});
-  final _StatData data;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(AppSpacing.r12),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 28, height: 28,
-            decoration: BoxDecoration(color: data.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppSpacing.r8)),
-            child: Icon(data.icon, size: 16, color: data.color),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(data.value.toString(), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: data.color, height: 1)),
-              const SizedBox(height: 2),
-              Text(data.label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -352,50 +311,19 @@ class _RowTile extends StatelessWidget {
       _ => (AppColors.error, AppColors.errorBg, status),
     };
 
-    return Material(
-      color: AppColors.surfaceContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.r12), side: const BorderSide(color: AppColors.outlineVariant)),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s12),
-        child: Row(
-          children: [
-            Container(
-              width: 40, height: 40,
-              decoration: BoxDecoration(color: (bg), borderRadius: BorderRadius.circular(AppSpacing.r12)),
-              child: Center(child: Text(row.employeeName.isNotEmpty ? row.employeeName[0].toUpperCase() : '?',
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800))),
-            ),
-            const SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(row.employeeName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                Text('${row.employeeCode} • ${row.shiftName ?? row.scheduleStatus ?? "Tanpa jadwal"}',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  const Icon(Icons.login_rounded, size: 11, color: AppColors.textTertiary),
-                  const SizedBox(width: 3),
-                  Text(_fmt(row.checkInAt), style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  const SizedBox(width: AppSpacing.s8),
-                  const Icon(Icons.logout_rounded, size: 11, color: AppColors.textTertiary),
-                  const SizedBox(width: 3),
-                  Text(_fmt(row.checkOutAt), style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  if (row.overtimeMinutes > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(color: AppColors.orangeBg, borderRadius: BorderRadius.circular(AppSpacing.rFull)),
-                      child: Text('+${row.overtimeMinutes}m', style: const TextStyle(fontSize: 10, color: AppColors.orangeFg, fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ]),
-              ]),
-            ),
-            const SizedBox(width: AppSpacing.s8),
-            AppStatusChip(label: label, color: color, bg: bg, compact: true),
-          ],
-        ),
-      ),
+    final timeLine = StringBuffer('Masuk ${_fmt(row.checkInAt)} • Pulang ${_fmt(row.checkOutAt)}');
+    if (row.overtimeMinutes > 0) timeLine.write(' (+${row.overtimeMinutes}m lembur)');
+
+    return AppListItem(
+      title: row.employeeName,
+      meta: [
+        '${row.employeeCode} • ${row.shiftName ?? row.scheduleStatus ?? "Tanpa jadwal"}',
+        timeLine.toString(),
+      ],
+      avatarLetter: row.employeeName.isNotEmpty ? row.employeeName[0].toUpperCase() : '?',
+      avatarColor: color,
+      avatarBg: bg,
+      badge: AppStatusChip(label: label, color: color, bg: bg, compact: true),
     );
   }
 }

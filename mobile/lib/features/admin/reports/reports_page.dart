@@ -4,9 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_errors.dart';
 import '../../../core/widgets/app_filter_sheet.dart';
+import '../../../core/widgets/app_list_item.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_stat_card.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_status_chip.dart';
+import '../../../data/models/attendance.dart';
 import '../../../data/models/shift.dart';
 import '../../../data/repositories/employee_repository.dart';
 import '../../../data/repositories/reports_repository.dart';
@@ -73,11 +78,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             status: _status,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('CSV tersimpan: ${file.path}'), duration: const Duration(seconds: 6)),
-      );
+      AppSnackbar.success(context, 'CSV tersimpan: ${file.path}');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export gagal: $e')));
+      if (mounted) AppSnackbar.error(context, 'Export gagal: ${AppErrors.message(e)}');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -199,7 +202,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             child: Wrap(spacing: AppSpacing.s8, children: [
               if (_employeeId != null)
                 Chip(
-                  label: const Text('Pegawai', style: TextStyle(fontSize: 11)),
+                  label: const Text('Pegawai'),
                   deleteIcon: const Icon(Icons.close, size: 14),
                   onDeleted: () {
                     setState(() => _employeeId = null);
@@ -208,7 +211,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 ),
               if (_shiftId != null)
                 Chip(
-                  label: const Text('Shift', style: TextStyle(fontSize: 11)),
+                  label: const Text('Shift'),
                   deleteIcon: const Icon(Icons.close, size: 14),
                   onDeleted: () {
                     setState(() => _shiftId = null);
@@ -217,7 +220,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 ),
               if (_status != null)
                 Chip(
-                  label: Text(_status!, style: const TextStyle(fontSize: 11)),
+                  label: Text(_status!),
                   deleteIcon: const Icon(Icons.close, size: 14),
                   onDeleted: () {
                     setState(() => _status = null);
@@ -232,18 +235,42 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const AppListSkeleton();
-              if (snap.hasError) return AppErrorState(message: snap.error.toString(), onRetry: _reload);
+              if (snap.hasError) return AppErrorState(message: AppErrors.message(snap.error!), onRetry: _reload);
               final list = snap.data ?? [];
               if (list.isEmpty) return const AppEmptyState(icon: Icons.assignment_outlined, title: 'Tidak ada data', subtitle: 'Tidak ada data pada rentang dan filter ini.');
-              return RefreshIndicator(
-                color: AppColors.primary,
-                onRefresh: () async => _reload(),
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, 80),
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
-                  itemBuilder: (_, i) => _ReportTile(item: list[i]),
-                ),
+              final hadir = list.where((e) => e.status == AttendanceStatus.hadir).length;
+              final terlambat = list.where((e) => e.status == AttendanceStatus.terlambat).length;
+              final belumCheckout = list.where((e) => e.status == AttendanceStatus.belumCheckout).length;
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, 0, AppSpacing.pagePadding, AppSpacing.s12),
+                    child: SizedBox(
+                      height: 104,
+                      child: Row(
+                        children: [
+                          Expanded(child: AppStatCard(label: 'Hadir', value: hadir, color: AppColors.success, icon: Icons.check_circle_rounded)),
+                          const SizedBox(width: AppSpacing.s8),
+                          Expanded(child: AppStatCard(label: 'Terlambat', value: terlambat, color: AppColors.warning, icon: Icons.schedule_rounded)),
+                          const SizedBox(width: AppSpacing.s8),
+                          Expanded(child: AppStatCard(label: 'Blm Checkout', value: belumCheckout, color: AppColors.info, icon: Icons.work_history_rounded)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.primary,
+                      onRefresh: () async => _reload(),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.pagePadding, 0, AppSpacing.pagePadding, 80),
+                        itemCount: list.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
+                        itemBuilder: (_, i) => _ReportTile(item: list[i]),
+                      ),
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -269,47 +296,18 @@ class _ReportTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final shiftLabel = item.shiftName ?? '-';
     final shiftTime = item.shiftStart != null ? '(${item.shiftStart}-${item.shiftEnd})' : '';
-    return Material(
-      color: AppColors.surfaceContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.r12), side: const BorderSide(color: AppColors.outlineVariant)),
-      child: InkWell(
-        onTap: () => context.push('/admin/reports/${item.id}'),
-        borderRadius: BorderRadius.circular(AppSpacing.r12),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s12),
-          child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(AppSpacing.r12)),
-              child: const Icon(Icons.person_rounded, color: AppColors.primary, size: 20),
-            ),
-            const SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.employeeName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                Text('${item.employeeCode} - ${item.date}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                Text('$shiftLabel $shiftTime', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-                const SizedBox(height: 6),
-                Row(children: [
-                  AppStatusChip.attendance(item.status, compact: true),
-                  const SizedBox(width: AppSpacing.s8),
-                  Text('in ${_fmt(item.checkInAt)} / out ${_fmt(item.checkOutAt)}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  if (item.overtimeMinutes > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: AppColors.orangeBg, borderRadius: BorderRadius.circular(AppSpacing.rFull)),
-                        child: Text('+${item.overtimeMinutes}m', style: const TextStyle(fontSize: 10, color: AppColors.orangeFg, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                ]),
-              ]),
-            ),
-          ]),
-        ),
-      ),
+    final timeLine = StringBuffer('in ${_fmt(item.checkInAt)} / out ${_fmt(item.checkOutAt)}');
+    if (item.overtimeMinutes > 0) timeLine.write(' (+${item.overtimeMinutes}m)');
+    return AppListItem(
+      title: item.employeeName,
+      meta: [
+        '${item.employeeCode} • ${item.date}',
+        '$shiftLabel $shiftTime',
+        timeLine.toString(),
+      ],
+      avatarIcon: Icons.person_rounded,
+      onTap: () => context.push('/admin/reports/${item.id}'),
+      badge: AppStatusChip.attendance(item.status, compact: true),
     );
   }
 }

@@ -3,6 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
+/// Skala tipografi (Inter).
+/// Mapping pemakaian — jangan hardcode fontSize di page:
+/// - Judul page (AppBar)      → titleLarge (18)
+/// - Judul card/section       → titleMedium (16)
+/// - Nama item di list        → titleSmall (14)
+/// - Meta/baris kedua         → bodySmall (12, textSecondary/textTertiary)
+/// - Body/paragraf            → bodyMedium (14)
 abstract class AppText {
   static TextTheme textTheme(ColorScheme scheme) {
     final base = GoogleFonts.interTextTheme();

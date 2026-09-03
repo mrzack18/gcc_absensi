@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_errors.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/app_status_chip.dart';
 import '../../../data/models/attendance.dart';
@@ -46,6 +47,43 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
 
   String _coord(double? v) => v == null ? '-' : v.toStringAsFixed(6);
 
+  /// Foto absensi dengan state loading & gagal — ganti 2 copy
+  /// `Image.network` tanpa loading di check-in/check-out.
+  Widget _photo(String url) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.r12),
+      child: Image.network(
+        url,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return Container(
+            height: 180,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppSpacing.r12),
+            ),
+            child: const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          );
+        },
+        errorBuilder: (_, _, _) => Container(
+          height: 120,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppSpacing.r12)),
+          child: const Text('Gagal memuat foto',
+              style: TextStyle(color: AppColors.textTertiary)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = ref.read(reportsRepositoryProvider);
@@ -64,11 +102,11 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
             return const AppLoadingCenter();
           }
           if (snap.hasError) {
-            return AppErrorState(message: snap.error.toString(), onRetry: _reload);
+            return AppErrorState(message: AppErrors.message(snap.error!), onRetry: _reload);
           }
           final a = snap.data!;
           return ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
+            padding: const EdgeInsets.all(AppSpacing.pagePadding),
             children: [
               AppSectionCard(
                 title: 'Ringkasan',
@@ -77,7 +115,7 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(a.employeeName,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16)),
+                        style: Theme.of(context).textTheme.titleMedium),
                     Text(a.employeeCode,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: AppColors.textSecondary,
@@ -94,14 +132,14 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceVariant,
                             borderRadius: BorderRadius.circular(AppSpacing.r8),
-                            border: Border.all(color: AppColors.outlineVariant),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(Icons.calendar_today_rounded, size: 12, color: AppColors.textSecondary),
                               const SizedBox(width: 4),
-                              Text(a.date, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text(a.date, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                             ],
                           ),
                         ),
@@ -119,7 +157,7 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                                 const Icon(Icons.schedule_rounded, size: 12, color: AppColors.primary),
                                 const SizedBox(width: 4),
                                 Text('${a.shiftName} (${a.shiftStart}-${a.shiftEnd})',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
                               ],
                             ),
                           ),
@@ -135,28 +173,13 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _kv('Waktu', Text(_fmt(a.checkInAt), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                    _kv('Waktu', Text(_fmt(a.checkInAt), style: Theme.of(context).textTheme.titleSmall)),
                     if (a.checkInLat != null)
                       _kv('Lokasi', Text('${_coord(a.checkInLat)}, ${_coord(a.checkInLng)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))),
                     if (a.checkInPhotoPath != null) ...[
                       const SizedBox(height: AppSpacing.s12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppSpacing.r12),
-                        child: Image.network(
-                          repo.photoUrl(a.checkInPhotoPath!),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            height: 120,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: AppColors.surfaceVariant,
-                                borderRadius: BorderRadius.circular(AppSpacing.r12)),
-                            child: const Text('Gagal memuat foto',
-                                style: TextStyle(color: AppColors.textTertiary)),
-                          ),
-                        ),
-                      ),
+                      _photo(repo.photoUrl(a.checkInPhotoPath!)),
                     ],
                   ],
                 ),
@@ -169,10 +192,10 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _kv('Waktu', Text(_fmt(a.checkOutAt),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                        style: Theme.of(context).textTheme.titleSmall)),
                     if (a.checkOutLat != null)
                       _kv('Lokasi', Text('${_coord(a.checkOutLat)}, ${_coord(a.checkOutLng)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))),
                     if (a.overtimeMinutes > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.s8),
@@ -182,30 +205,14 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                               color: AppColors.orangeBg,
                               borderRadius: BorderRadius.circular(AppSpacing.rFull)),
                           child: Text('Lembur +${a.overtimeMinutes} menit',
-                              style: const TextStyle(
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: AppColors.orangeFg,
-                                  fontSize: 11,
                                   fontWeight: FontWeight.w700)),
                         ),
                       ),
                     if (a.checkOutPhotoPath != null) ...[
                       const SizedBox(height: AppSpacing.s12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppSpacing.r12),
-                        child: Image.network(
-                          repo.photoUrl(a.checkOutPhotoPath!),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            height: 120,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: AppColors.surfaceVariant,
-                                borderRadius: BorderRadius.circular(AppSpacing.r12)),
-                            child: const Text('Gagal memuat foto',
-                                style: TextStyle(color: AppColors.textTertiary)),
-                          ),
-                        ),
-                      ),
+                      _photo(repo.photoUrl(a.checkOutPhotoPath!)),
                     ] else if (a.checkOutAt == null)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.s8),
@@ -233,7 +240,7 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                           border: Border.all(
                               color: c.isChecked
                                   ? AppColors.success.withValues(alpha: 0.18)
-                                  : AppColors.outlineVariant),
+                                  : AppColors.border),
                         ),
                         child: Row(
                           children: [
@@ -246,11 +253,13 @@ class _ReportDetailPageState extends ConsumerState<ReportDetailPage> {
                             const SizedBox(width: AppSpacing.s8),
                             Expanded(
                               child: Text(c.title,
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: c.isChecked
-                                          ? FontWeight.w600
-                                          : FontWeight.w400)),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(
+                                          fontWeight: c.isChecked
+                                              ? FontWeight.w600
+                                              : FontWeight.w400)),
                             ),
                           ],
                         ),
