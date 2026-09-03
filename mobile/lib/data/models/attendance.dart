@@ -120,17 +120,49 @@ class TodayAttendance {
       );
 }
 
+class UpcomingScheduleItem {
+  UpcomingScheduleItem({
+    required this.scheduleId,
+    required this.date,
+    required this.status,
+    this.shiftId,
+    this.shiftName,
+    this.startTime,
+    this.endTime,
+  });
+  final int scheduleId;
+  final String date; // YYYY-MM-DD
+  final String status;
+  final int? shiftId;
+  final String? shiftName;
+  final String? startTime;
+  final String? endTime;
+
+  factory UpcomingScheduleItem.fromJson(Map<String, dynamic> json) =>
+      UpcomingScheduleItem(
+        scheduleId: json['schedule_id'] as int,
+        date: json['date'] as String,
+        status: json['schedule_status'] as String,
+        shiftId: json['shift_id'] as int?,
+        shiftName: json['shift_name'] as String?,
+        startTime: json['start_time'] as String?,
+        endTime: json['end_time'] as String?,
+      );
+}
+
 class TodayBundle {
   TodayBundle({
     required this.date,
     required this.schedule,
     required this.attendance,
     required this.activeChecklists,
+    required this.upcomingSchedule,
   });
   final String date;
   final TodaySchedule? schedule;
   final TodayAttendance? attendance;
   final List<ChecklistItemLite> activeChecklists;
+  final List<UpcomingScheduleItem> upcomingSchedule;
 
   factory TodayBundle.fromJson(Map<String, dynamic> json) => TodayBundle(
         date: json['date'] as String,
@@ -142,6 +174,9 @@ class TodayBundle {
             : null,
         activeChecklists: ((json['active_checklists'] as List?) ?? const [])
             .map((e) => ChecklistItemLite.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        upcomingSchedule: ((json['upcoming_schedule'] as List?) ?? const [])
+            .map((e) => UpcomingScheduleItem.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
 }

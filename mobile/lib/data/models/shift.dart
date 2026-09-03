@@ -23,4 +23,10 @@ class Shift {
         lateToleranceMin: json['late_tolerance_min'] as int? ?? 15,
         isActive: (json['is_active'] as int? ?? 1) == 1,
       );
+
+  @override
+  bool operator ==(Object other) => identical(this, other) || (other is Shift && other.id == id);
+
+  @override
+  int get hashCode => id.hashCode;
 }

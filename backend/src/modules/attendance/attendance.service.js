@@ -35,7 +35,7 @@ async function getActiveChecklistItems() {
   return rows;
 }
 
-async function getTodayBundle(employeeId) {
+async function getTodayBundle(employeeId, { upcomingDays = 7 } = {}) {
   const today = todayLocal();
   const [schedRows] = await pool.query(
     `SELECT s.id AS schedule_id, s.status AS schedule_status,
@@ -56,10 +56,28 @@ async function getTodayBundle(employeeId) {
     [employeeId, today]
   );
 
+  // Jadwal 7 hari ke depan (exclude hari ini)
+  const [upcomingRows] = await pool.query(
+    `SELECT s.id AS schedule_id, s.status AS schedule_status,
+            DATE_FORMAT(s.date, '%Y-%m-%d') AS date,
+            sh.id AS shift_id, sh.name AS shift_name,
+            TIME_FORMAT(sh.start_time, '%H:%i') AS start_time,
+            TIME_FORMAT(sh.end_time, '%H:%i') AS end_time
+       FROM schedules s
+       LEFT JOIN shifts sh ON sh.id = s.shift_id
+      WHERE s.employee_id = ?
+        AND s.date > ?
+        AND s.date <= DATE_ADD(?, INTERVAL ? DAY)
+      ORDER BY s.date ASC
+      LIMIT ?`,
+    [employeeId, today, today, upcomingDays, upcomingDays]
+  );
+
   return {
     date: today,
     schedule: schedRows[0] || null,
     attendance: attRows[0] || null,
+    upcoming_schedule: upcomingRows,
   };
 }
 

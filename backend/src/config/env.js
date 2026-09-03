@@ -31,6 +31,10 @@ module.exports = {
     maxSizeMb: parseInt(process.env.MAX_UPLOAD_SIZE_MB || '5', 10),
   },
 
+  cleanup: {
+    photoRetentionDays: parseInt(process.env.ATTENDANCE_PHOTO_RETENTION_DAYS || '30', 10),
+  },
+
   app: {
     baseUrl: process.env.APP_BASE_URL || 'http://localhost:3000',
     defaultLocationRadiusM: parseInt(process.env.DEFAULT_LOCATION_RADIUS_M || '50', 10),

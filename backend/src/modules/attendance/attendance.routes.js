@@ -23,7 +23,8 @@ router.use(authMiddleware, requireRole('pegawai'), requireEmployee);
 // GET /api/me/today — schedule + attendance untuk hari ini
 router.get('/today', async (req, res, next) => {
   try {
-    const bundle = await service.getTodayBundle(req.user.employee_id);
+    const days = Math.min(30, Math.max(1, parseInt(req.query.upcoming_days || '7', 10)));
+    const bundle = await service.getTodayBundle(req.user.employee_id, { upcomingDays: days });
     const checklists = await service.getActiveChecklistItems();
     return ok(res, { ...bundle, active_checklists: checklists });
   } catch (e) { next(e); }
