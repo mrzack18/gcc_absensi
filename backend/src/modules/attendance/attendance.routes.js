@@ -6,6 +6,7 @@ const { attendanceLimiter } = require('../../middlewares/rate_limit');
 const { validatePhotoExif } = require('../../utils/exif');
 const { badRequest } = require('../../utils/errors');
 const service = require('./attendance.service');
+const locationsService = require('../locations/locations.service');
 const { latLngSchema } = require('./attendance.validation');
 
 const router = express.Router();
@@ -19,6 +20,14 @@ function requireEmployee(req, _res, next) {
 }
 
 router.use(authMiddleware, requireRole('pegawai'), requireEmployee);
+
+// GET /api/me/locations — daftar lokasi kantor aktif (untuk validasi absensi)
+router.get('/locations', async (req, res, next) => {
+  try {
+    const rows = await locationsService.list({ isActive: true });
+    return ok(res, rows);
+  } catch (e) { next(e); }
+});
 
 // GET /api/me/today — schedule + attendance untuk hari ini
 router.get('/today', async (req, res, next) => {

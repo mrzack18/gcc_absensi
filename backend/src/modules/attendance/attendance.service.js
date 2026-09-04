@@ -164,12 +164,30 @@ async function checkIn({ employeeId, lat, lng, photoFile }) {
 
   // 3. Location check
   const locations = await getActiveLocations();
+  console.log('[CHECK_IN] locations:', locations.map(l => `${l.name} (${l.latitude},${l.longitude}) r=${l.radius_meter}m`));
+  console.log('[CHECK_IN] received coords:', { lat, lng });
   if (locations.length === 0) {
     throw badRequest('Belum ada lokasi kantor aktif', 'NO_LOCATIONS');
   }
   const nearest = findNearestWithinRadius(locations, lat, lng);
+  console.log('[CHECK_IN] nearest:', nearest);
   if (!nearest) {
-    throw badRequest('Anda berada di luar area absensi. Dekatkan ke titik lokasi kantor.', 'OUT_OF_RANGE');
+    let closestDist = Infinity;
+    let closestLoc = null;
+    for (const loc of locations) {
+      const dist = require('../../utils/geo').haversineMeters(
+        lat, lng, parseFloat(loc.latitude), parseFloat(loc.longitude)
+      );
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestLoc = loc;
+      }
+    }
+    console.log(`[CHECK_IN] OUT_OF_RANGE: distance to "${closestLoc?.name}" = ${Math.round(closestDist)}m (radius ${closestLoc?.radius_meter}m)`);
+    throw badRequest(
+      `Anda berada di luar area absensi (jarak ${Math.round(closestDist)}m dari ${closestLoc?.name || 'lokasi kantor'}).`,
+      'OUT_OF_RANGE'
+    );
   }
 
   // 4. Save photo (already uploaded by multer). Build relative path.
@@ -246,12 +264,30 @@ async function checkOut({ employeeId, lat, lng, photoFile, checkedItemIds, workR
 
   // 3. Location check
   const locations = await getActiveLocations();
+  console.log('[CHECK_OUT] locations:', locations.map(l => `${l.name} (${l.latitude},${l.longitude}) r=${l.radius_meter}m`));
+  console.log('[CHECK_OUT] received coords:', { lat, lng });
   if (locations.length === 0) {
     throw badRequest('Belum ada lokasi kantor aktif', 'NO_LOCATIONS');
   }
   const nearest = findNearestWithinRadius(locations, lat, lng);
+  console.log('[CHECK_OUT] nearest:', nearest);
   if (!nearest) {
-    throw badRequest('Anda berada di luar area absensi. Dekatkan ke titik lokasi kantor.', 'OUT_OF_RANGE');
+    let closestDist = Infinity;
+    let closestLoc = null;
+    for (const loc of locations) {
+      const dist = require('../../utils/geo').haversineMeters(
+        lat, lng, parseFloat(loc.latitude), parseFloat(loc.longitude)
+      );
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestLoc = loc;
+      }
+    }
+    console.log(`[CHECK_OUT] OUT_OF_RANGE: distance to "${closestLoc?.name}" = ${Math.round(closestDist)}m (radius ${closestLoc?.radius_meter}m)`);
+    throw badRequest(
+      `Anda berada di luar area absensi (jarak ${Math.round(closestDist)}m dari ${closestLoc?.name || 'lokasi kantor'}).`,
+      'OUT_OF_RANGE'
+    );
   }
 
   // 4. Save photo

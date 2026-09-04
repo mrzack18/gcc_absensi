@@ -3,7 +3,7 @@ const authService = require('./auth.service');
 const { ok } = require('../../utils/response');
 const { authMiddleware } = require('../../middlewares/auth');
 const { loginLimiter } = require('../../middlewares/rate_limit');
-const { loginSchema } = require('./auth.validation');
+const { loginSchema, profileSchema } = require('./auth.validation');
 
 const router = express.Router();
 
@@ -43,8 +43,9 @@ router.put('/password', authMiddleware, async (req, res, next) => {
 
 router.put('/profile', authMiddleware, async (req, res, next) => {
   try {
-    const { phone } = req.body;
-    await authService.updateProfile(req.user.id, { phone });
+    const { value, error } = profileSchema.validate(req.body);
+    if (error) throw error;
+    await authService.updateProfile(req.user.id, value);
     return ok(res, null, 'Profil berhasil diupdate');
   } catch (e) {
     next(e);

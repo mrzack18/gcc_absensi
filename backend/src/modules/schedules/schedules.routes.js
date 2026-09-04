@@ -1,15 +1,18 @@
 const express = require('express');
 const { ok, created } = require('../../utils/response');
 const { notFound } = require('../../utils/errors');
-const { authMiddleware, requireAdminOnly } = require('../../middlewares/auth');
+const { authMiddleware, requireAdminOnly, requireRole } = require('../../middlewares/auth');
 const service = require('./schedules.service');
 const { createSchema, updateSchema, bulkSchema } = require('./schedules.validation');
 
 const router = express.Router();
 
-router.use(authMiddleware, requireAdminOnly);
+router.use(authMiddleware);
 
-router.get('/', async (req, res, next) => {
+// Read-only untuk owner & admin; tulis tetap khusus admin.
+const canReadSchedules = requireRole('admin', 'owner');
+
+router.get('/', canReadSchedules, async (req, res, next) => {
   try {
     const rows = await service.list({
       date_from: req.query.date_from,
@@ -22,7 +25,7 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', canReadSchedules, async (req, res, next) => {
   try {
     const row = await service.getById(parseInt(req.params.id, 10));
     if (!row) throw notFound('Jadwal tidak ditemukan');
@@ -30,7 +33,7 @@ router.get('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/', async (req, res, next) => {
+router.post('/', requireAdminOnly, async (req, res, next) => {
   try {
     const { value, error } = createSchema.validate(req.body);
     if (error) throw error;
@@ -39,7 +42,7 @@ router.post('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/bulk', async (req, res, next) => {
+router.post('/bulk', requireAdminOnly, async (req, res, next) => {
   try {
     const { value, error } = bulkSchema.validate(req.body);
     if (error) throw error;
@@ -48,7 +51,7 @@ router.post('/bulk', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', requireAdminOnly, async (req, res, next) => {
   try {
     const { value, error } = updateSchema.validate(req.body);
     if (error) throw error;
@@ -60,7 +63,7 @@ router.put('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', requireAdminOnly, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const ok2 = await service.remove(id);

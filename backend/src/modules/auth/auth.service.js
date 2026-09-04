@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const pool = require('../../config/db');
 const { sign } = require('../../utils/jwt');
-const { unauthorized } = require('../../utils/errors');
+const { conflict, unauthorized } = require('../../utils/errors');
 
 async function login({ email, password }) {
   const [rows] = await pool.query(
@@ -61,11 +61,37 @@ async function updatePassword(userId, oldPassword, newPassword) {
   await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hashed, userId]);
 }
 
-async function updateProfile(userId, { phone }) {
-  await pool.query('UPDATE users SET phone = ? WHERE id = ?', [phone, userId]);
-  
+async function updateProfile(userId, { name, email, phone }) {
+  const fields = [];
+  const params = [];
+
+  if (name !== undefined) {
+    fields.push('name = ?');
+    params.push(name);
+  }
+  if (email !== undefined) {
+    const [dup] = await pool.query(
+      'SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1',
+      [email, userId]
+    );
+    if (dup.length > 0) throw conflict('Email sudah digunakan', 'EMAIL_TAKEN');
+    fields.push('email = ?');
+    params.push(email);
+  }
+  if (phone !== undefined) {
+    fields.push('phone = ?');
+    params.push(phone || null);
+  }
+
+  if (fields.length > 0) {
+    params.push(userId);
+    await pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, params);
+  }
+
   // Update juga ke tabel employees agar tersinkronisasi jika ini adalah pegawai
-  await pool.query('UPDATE employees SET phone = ? WHERE user_id = ?', [phone, userId]);
+  if (phone !== undefined) {
+    await pool.query('UPDATE employees SET phone = ? WHERE user_id = ?', [phone || null, userId]);
+  }
 }
 
 module.exports = { login, me, updatePassword, updateProfile };

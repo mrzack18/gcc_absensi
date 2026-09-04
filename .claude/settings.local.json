@@ -5,7 +5,8 @@
       "Bash(node src/server.js)",
       "Bash(mysql -u gcc -pgcc123 gcc_absensi -e ' *)",
       "Read(//home/zky/.pub-cache/hosted/pub.dev/**)",
-      "Read(//usr/share/dart/**)"
+      "Read(//usr/share/dart/**)",
+      "Bash(mysql *)"
     ]
   }
 }

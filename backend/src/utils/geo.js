@@ -12,7 +12,14 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-/** Cek apakah (lat, lng) berada dalam radius_meter dari salah satu lokasi aktif. */
+/**
+ * GPS accuracy tolerance (meter). Ditambahkan ke radius kantor
+ * karena koordinat GPS HP bisa meleset sesuai akurasi perangkat.
+ * Default: 30m (kompromi antara toleransi dan keamanan).
+ */
+const GPS_ACCURACY_TOLERANCE_M = parseInt(process.env.GPS_ACCURACY_TOLERANCE_M || '30', 10);
+
+/** Cek apakah (lat, lng) berada dalam radius_meter (+ toleransi GPS) dari salah satu lokasi aktif. */
 function findNearestWithinRadius(locations, lat, lng) {
   if (!Array.isArray(locations) || locations.length === 0) return null;
   let best = null;
@@ -23,11 +30,17 @@ function findNearestWithinRadius(locations, lat, lng) {
       parseFloat(loc.latitude),
       parseFloat(loc.longitude)
     );
-    if (dist <= loc.radius_meter && (best === null || dist < best.distance)) {
-      best = { location_id: loc.id, name: loc.name, distance: Math.round(dist) };
+    const effectiveRadius = loc.radius_meter + GPS_ACCURACY_TOLERANCE_M;
+    if (dist <= effectiveRadius && (best === null || dist < best.distance)) {
+      best = {
+        location_id: loc.id,
+        name: loc.name,
+        distance: Math.round(dist),
+        radius_meter: loc.radius_meter,
+      };
     }
   }
   return best;
 }
 
-module.exports = { haversineMeters, findNearestWithinRadius };
+module.exports = { haversineMeters, findNearestWithinRadius, GPS_ACCURACY_TOLERANCE_M };
