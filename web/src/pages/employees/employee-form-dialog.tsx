@@ -37,6 +37,8 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSuccess }: 
   const [code, setCode] = useState('');
   const [phone, setPhone] = useState('');
   const [position, setPosition] = useState('');
+  const [payday, setPayday] = useState<string>('');
+  const [hireDate, setHireDate] = useState<string>('');
   const [status, setStatus] = useState<EmployeeStatus>('aktif');
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +53,8 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSuccess }: 
       setCode(employee?.employee_code ?? '');
       setPhone(employee?.phone ?? '');
       setPosition(employee?.position ?? '');
+      setPayday(employee?.payday != null ? String(employee.payday) : '');
+      setHireDate(employee?.hire_date ?? '');
       setStatus(employee?.status ?? 'aktif');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,6 +93,8 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSuccess }: 
             name: name.trim(),
             phone: phone.trim() || null,
             position: position.trim() || null,
+            payday: payday ? Number(payday) : null,
+            hire_date: hireDate || null,
             status,
           },
         });
@@ -166,6 +172,38 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSuccess }: 
             <Label htmlFor="emp-position">Jabatan (opsional)</Label>
             <Input id="emp-position" value={position} onChange={(e) => setPosition(e.target.value)} placeholder="cth: Kasir" />
           </div>
+
+          {isEdit && (
+            <>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="emp-payday">Tanggal Gaji per Bulan</Label>
+                <Input
+                  id="emp-payday"
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={payday}
+                  onChange={(e) => setPayday(e.target.value)}
+                  placeholder="cth: 9 (setiap tanggal 9)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  1-28 untuk semua bulan. 29-31: jika bulan tidak punya tanggal tersebut, gaji dibayar di akhir bulan.
+                </p>
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="emp-hire-date">Tanggal Mulai Kerja</Label>
+                <Input
+                  id="emp-hire-date"
+                  type="date"
+                  value={hireDate}
+                  onChange={(e) => setHireDate(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Periode gaji pertama dihitung dari tanggal ini, berakhir di tanggal payday berikutnya.
+                </p>
+              </div>
+            </>
+          )}
 
           <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 sm:col-span-2">
             <div className="min-w-0 flex-1">

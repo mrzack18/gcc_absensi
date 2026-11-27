@@ -12,7 +12,7 @@ function toParams(f: ScheduleFilters) {
   };
 }
 
-/** Daftar jadwal (read-only untuk owner). Backend membatasi 500 baris terbaru. */
+/** Daftar jadwal. Backend membatasi 500 baris terbaru. */
 export function useSchedules(filters: ScheduleFilters) {
   const { date_from = '', date_to = '', employee_id = '', shift_id = '', status = '' } = {
     ...filters,

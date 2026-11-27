@@ -14,7 +14,7 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
   const to = Math.min(page * limit, total);
 
   return (
-    <div className="flex flex-col items-center justify-between gap-2.5 border-t px-3 py-3 sm:flex-row sm:gap-3 sm:px-4">
+    <div className="flex flex-col items-center justify-between gap-2 border-t px-3 py-2.5 sm:flex-row sm:gap-3 sm:px-4">
       <p className="text-center text-xs text-muted-foreground sm:text-left sm:text-sm">
         Menampilkan <span className="font-semibold text-foreground">{from}–{to}</span> dari{' '}
         <span className="font-semibold text-foreground">{total}</span> data

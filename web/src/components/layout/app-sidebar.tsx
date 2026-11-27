@@ -2,20 +2,37 @@ import { NavLink } from 'react-router-dom';
 import {
   CalendarDays,
   ClipboardList,
+  Coins,
   LayoutDashboard,
   ListChecks,
+  Store,
   Users,
   UserRound,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+}
+
+const ABSENSI_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/reports', label: 'Laporan', icon: ClipboardList, end: false },
   { to: '/schedules', label: 'Jadwal', icon: CalendarDays, end: false },
+  { to: '/locations', label: 'Lokasi', icon: Store, end: false },
   { to: '/employees', label: 'Pegawai', icon: Users, end: false },
   { to: '/checklists', label: 'Checklist', icon: ListChecks, end: false },
+];
+
+const PENGGAJIAN_ITEMS: NavItem[] = [
+  { to: '/payroll', label: 'Pengaturan Gaji', icon: Coins, end: false },
+];
+
+const ACCOUNT_ITEMS: NavItem[] = [
   { to: '/profile', label: 'Profil', icon: UserRound, end: false },
 ];
 
@@ -76,36 +93,10 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile }: AppSidebarP
         </div>
 
         {/* Navigasi */}
-        <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-3">
-          <p
-            className={cn(
-              'truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground',
-              collapsed && 'lg:hidden',
-            )}
-          >
-            Menu Utama
-          </p>
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={onCloseMobile}
-              title={item.label}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                  collapsed && 'lg:justify-center lg:px-0',
-                  isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )
-              }
-            >
-              <item.icon className="h-5 w-5 shrink-0" />
-              <span className={cn('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
-            </NavLink>
-          ))}
+        <nav className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-3">
+          <NavSection label="Absensi" items={ABSENSI_ITEMS} collapsed={collapsed} onCloseMobile={onCloseMobile} />
+          <NavSection label="Penggajian" items={PENGGAJIAN_ITEMS} collapsed={collapsed} onCloseMobile={onCloseMobile} />
+          <NavSection label="Akun" items={ACCOUNT_ITEMS} collapsed={collapsed} onCloseMobile={onCloseMobile} />
         </nav>
 
         {/* Footer */}
@@ -121,5 +112,49 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile }: AppSidebarP
         </div>
       </aside>
     </>
+  );
+}
+
+function NavSection({
+  label, items, collapsed, onCloseMobile,
+}: {
+  label: string;
+  items: NavItem[];
+  collapsed: boolean;
+  onCloseMobile: () => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <p
+        className={cn(
+          'truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground',
+          collapsed && 'lg:hidden',
+        )}
+      >
+        {label}
+      </p>
+      {items.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          onClick={onCloseMobile}
+          title={item.label}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+              collapsed && 'lg:justify-center lg:px-0',
+              isActive
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+            )
+          }
+        >
+          <item.icon className="h-5 w-5 shrink-0" />
+          <span className={cn('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
+        </NavLink>
+      ))}
+    </div>
   );
 }

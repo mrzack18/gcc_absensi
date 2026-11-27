@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -26,11 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PageHeader } from '@/components/shared/page-header';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Pagination } from '@/components/shared/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
+import { HeaderActions } from '@/components/layout/header-actions';
+import { ActiveFilterHint, FilterDrawer } from '@/components/shared/filter-drawer';
 import type { Employee } from '@/types/employee';
 import { avatarTone, initials } from '@/lib/format';
 import { EmployeeFormDialog } from './employee-form-dialog';
@@ -89,23 +91,19 @@ export function EmployeesPage() {
 
   return (
     <div className="w-full min-w-0">
-      <PageHeader
-        title="Kelola Pegawai"
-        description="Tambah, ubah, dan nonaktifkan akun pegawai."
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => listQuery.refetch()} className="shrink-0">
-              <RefreshCw className={`h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Muat Ulang</span>
-            </Button>
-            <Button size="sm" onClick={openCreate} className="shrink-0">
-              <Plus className="h-4 w-4" />
-              <span className="sm:hidden">Tambah</span>
-              <span className="hidden sm:inline">Tambah Pegawai</span>
-            </Button>
-          </>
-        }
-      />
+      <HeaderActions>
+        <Button variant="outline" size="sm" onClick={() => listQuery.refetch()} className="shrink-0">
+          <RefreshCw className={`h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Muat Ulang</span>
+        </Button>
+        <Button size="sm" onClick={openCreate} className="shrink-0">
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Tambah Pegawai</span>
+        </Button>
+      </HeaderActions>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Tambah, ubah, dan nonaktifkan akun pegawai.
+      </p>
 
       {toast && (
         <motion.div
@@ -118,35 +116,54 @@ export function EmployeesPage() {
       )}
 
       {/* Search + filter */}
-      <Card className="mb-4">
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Cari nama / email / kode..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9"
-            />
+      <div className="mb-4 flex items-start gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Cari nama / email / kode..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9"
+          />
+        </div>
+        <FilterDrawer
+          activeCount={status !== 'semua' ? 1 : 0}
+          title="Filter Pegawai"
+          onReset={() => {
+            setStatus('semua');
+            setPage(1);
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label>Status</Label>
+            <Select
+              value={status}
+              onValueChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="semua">Semua status</SelectItem>
+                <SelectItem value="aktif">Aktif</SelectItem>
+                <SelectItem value="nonaktif">Nonaktif</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <Select
-            value={status}
-            onValueChange={(v) => {
-              setStatus(v);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-full shrink-0 sm:w-44 lg:w-48">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="semua">Semua status</SelectItem>
-              <SelectItem value="aktif">Aktif</SelectItem>
-              <SelectItem value="nonaktif">Nonaktif</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+        </FilterDrawer>
+      </div>
+      <ActiveFilterHint
+        text={
+          debounced
+            ? `Pencarian: "${debounced}"${status !== 'semua' ? ` • Status: ${status === 'aktif' ? 'Aktif' : 'Nonaktif'}` : ''}`
+            : status !== 'semua'
+              ? `Filter: Status ${status === 'aktif' ? 'Aktif' : 'Nonaktif'}`
+              : null
+        }
+      />
 
       {/* Tabel */}
       <Card className="overflow-hidden">
@@ -154,7 +171,7 @@ export function EmployeesPage() {
           {listQuery.isLoading ? (
             <div className="space-y-3 p-4">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-14" />
+                <Skeleton key={i} className="h-12" />
               ))}
             </div>
           ) : listQuery.isError ? (
@@ -175,11 +192,11 @@ export function EmployeesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[200px]">Pegawai</TableHead>
+                  <TableHead>Pegawai</TableHead>
                   <TableHead className="hidden min-w-[180px] lg:table-cell">Kontak</TableHead>
                   <TableHead className="hidden md:table-cell">Jabatan</TableHead>
-                  <TableHead className="w-[110px]">Status</TableHead>
-                  <TableHead className="w-[104px] text-right">Aksi</TableHead>
+                  <TableHead className="w-[92px] sm:w-[110px]">Status</TableHead>
+                  <TableHead className="w-[92px] text-right sm:w-[104px]">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -193,7 +210,7 @@ export function EmployeesPage() {
                   >
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9 shrink-0">
+                        <Avatar className="h-8 w-8 shrink-0">
                           <AvatarFallback className={`text-xs font-bold ${avatarTone(emp.name)}`}>
                             {initials(emp.name)}
                           </AvatarFallback>
@@ -220,8 +237,8 @@ export function EmployeesPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex shrink-0 justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(emp)} title="Ubah">
+                      <div className="flex shrink-0 justify-end gap-0.5 sm:gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(emp)} title="Ubah" className="h-8 w-8 sm:h-9 sm:w-9">
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
@@ -229,7 +246,7 @@ export function EmployeesPage() {
                           size="icon"
                           onClick={() => setDeleting(emp)}
                           title="Hapus"
-                          className="text-destructive hover:text-destructive"
+                          className="h-8 w-8 text-destructive hover:text-destructive sm:h-9 sm:w-9"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

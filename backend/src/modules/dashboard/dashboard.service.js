@@ -1,4 +1,5 @@
 const pool = require('../../config/db');
+const payroll = require('../payroll/payroll.service');
 
 function todayLocal() {
   const d = new Date();
@@ -62,30 +63,39 @@ async function summary({ date, shiftId, employeeId } = {}) {
     tidak_terjadwal: 0,
   };
 
-  for (const r of rows) {
+  // Hitung payroll per-row (cache settings per employee).
+  // Dashboard publik: hanya kembalikan menit kerja & lembur (tanpa nominal).
+  // Nominal gaji tersedia hanya di endpoint /admin/payroll/summary.
+  const settingsCache = new Map();
+  let totalNormalMinutes = 0;
+  let totalOvertimeMinutes = 0;
+
+  const annotatedRows = await Promise.all(rows.map(async (r) => {
+    if (!counts._first) counts._first = true;
     if (!r.schedule_id) {
       counts.tidak_terjadwal += 1;
-      continue;
-    }
-    if (r.schedule_status !== 'terjadwal') {
+    } else if (r.schedule_status !== 'terjadwal') {
       // Cuti/libur/tidak_masuk dihitung sebagai "tidak hadir"
       counts.belum_hadir += 1;
-      continue;
-    }
-    if (!r.attendance_id || !r.check_in_at) {
+    } else if (!r.attendance_id || !r.check_in_at) {
       counts.belum_hadir += 1;
-      continue;
+    } else {
+      if (r.attendance_status === 'terlambat') counts.terlambat += 1;
+      else counts.hadir += 1;
+      if (r.check_out_at) counts.sudah_checkout += 1;
+      else counts.sedang_kerja += 1;
     }
-    if (r.attendance_status === 'terlambat') counts.terlambat += 1;
-    else counts.hadir += 1;
-    if (r.check_out_at) counts.sudah_checkout += 1;
-    else counts.sedang_kerja += 1;
-  }
 
-  return {
-    date: targetDate,
-    counts,
-    rows: rows.map((r) => ({
+    let settings = settingsCache.get(r.employee_id);
+    if (!settings) {
+      settings = await payroll.resolveSettings(r.employee_id);
+      settingsCache.set(r.employee_id, settings);
+    }
+    const calc = payroll.annotateAttendance(r, settings);
+    totalNormalMinutes += calc.normal_work_minutes;
+    totalOvertimeMinutes += calc.overtime_minutes;
+
+    return {
       employee_id: r.employee_id,
       employee_name: r.employee_name,
       employee_code: r.employee_code,
@@ -99,7 +109,22 @@ async function summary({ date, shiftId, employeeId } = {}) {
       check_in_at: r.check_in_at,
       check_out_at: r.check_out_at,
       overtime_minutes: r.overtime_minutes,
-    })),
+      normal_work_minutes: calc.normal_work_minutes,
+      normal_work_hours: calc.normal_work_hours,
+      hourly_rate: calc.hourly_rate,
+      overtime_multiplier: calc.overtime_multiplier,
+    };
+  }));
+
+  return {
+    date: targetDate,
+    counts,
+    payroll: {
+      total_normal_minutes: totalNormalMinutes,
+      total_normal_hours: Math.round((totalNormalMinutes / 60) * 100) / 100,
+      total_overtime_minutes: totalOvertimeMinutes,
+    },
+    rows: annotatedRows,
   };
 }
 

@@ -7,9 +7,10 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Hourglass,
   LogOut,
   RefreshCw,
-  RotateCcw,
+  Timer,
   UserX,
   Users,
 } from 'lucide-react';
@@ -41,11 +42,20 @@ import { StatCard } from '@/components/shared/stat-card';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ActiveFilterHint, FilterDrawer } from '@/components/shared/filter-drawer';
+import {
+  AttendanceDonut,
+  CheckinHistogram,
+  ShiftBar,
+  TopOvertime,
+} from '@/components/charts/dashboard-charts';
 import {
   avatarTone,
   formatJam,
   formatOvertime,
+  formatRupiah,
   formatTanggalLong,
+  formatWorkMinutes,
   initials,
   todayISO,
 } from '@/lib/format';
@@ -65,7 +75,7 @@ export function DashboardPage() {
 
   const summary = dashboardQuery.data;
 
-  /** Opsi shift diturunkan dari baris dashboard (endpoint shift khusus admin). */
+  /** Opsi shift diturunkan dari baris dashboard. */
   const shiftOptions = useMemo(() => {
     const map = new Map<number, string>();
     for (const r of summary?.rows ?? []) {
@@ -74,28 +84,43 @@ export function DashboardPage() {
     return [...map.entries()].map(([id, name]) => ({ id, name }));
   }, [summary]);
 
-  const hasFilter = employeeId !== 'semua' || shiftId !== 'semua' || date !== todayISO();
   const resetFilter = () => {
     setDate(todayISO());
     setEmployeeId('semua');
     setShiftId('semua');
   };
 
+  const activeFilterCount =
+    (date !== todayISO() ? 1 : 0) + (employeeId !== 'semua' ? 1 : 0) + (shiftId !== 'semua' ? 1 : 0);
+
+  const employeeName = employeeOptions.data?.find((e) => String(e.id) === employeeId)?.name;
+  const shiftName = shiftOptions.find((s) => String(s.id) === shiftId)?.name;
+  const filterHint =
+    activeFilterCount === 0
+      ? null
+      : [
+          date !== todayISO() ? formatTanggalLong(date) : null,
+          employeeId !== 'semua' ? (employeeName ?? 'Pegawai') : null,
+          shiftId !== 'semua' ? (shiftName ?? 'Shift') : null,
+        ]
+          .filter(Boolean)
+          .join(' • ');
+
   const counts = summary?.counts;
 
   return (
-    <div className="w-full min-w-0 space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-5">
       {/* Banner sapaan */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] p-4 text-white shadow-lg sm:p-6"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] p-4 text-white shadow-lg sm:p-5"
       >
         <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative flex flex-wrap items-center gap-3 sm:gap-4">
-          <Avatar className="h-11 w-11 shrink-0 sm:h-14 sm:w-14">
+          <Avatar className="h-10 w-10 shrink-0 sm:h-12 sm:w-12">
             <AvatarFallback className="bg-white/20 text-base font-bold text-white sm:text-lg">
               {initials(user?.name)}
             </AvatarFallback>
@@ -124,66 +149,62 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.05 }}
+        className="flex items-start justify-end gap-2"
       >
-        <Card>
-          <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-            <div className="space-y-1.5">
-              <Label htmlFor="filter-date">Tanggal</Label>
-              <Input
-                id="filter-date"
-                type="date"
-                value={date}
-                max={todayISO()}
-                onChange={(e) => e.target.value && setDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Pegawai</Label>
-              <Select value={employeeId} onValueChange={setEmployeeId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Semua pegawai" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="semua">Semua pegawai</SelectItem>
-                  {(employeeOptions.data ?? []).map((e) => (
-                    <SelectItem key={e.id} value={String(e.id)}>
-                      {e.name} ({e.employee_code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Shift</Label>
-              <Select value={shiftId} onValueChange={setShiftId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Semua shift" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="semua">Semua shift</SelectItem>
-                  {shiftOptions.map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-end sm:col-span-2 lg:col-span-1">
-              <Button variant="outline" onClick={resetFilter} disabled={!hasFilter} className="w-full lg:w-auto lg:whitespace-nowrap">
-                <RotateCcw className="h-4 w-4" />
-                Reset
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="min-w-0 flex-1">
+          <ActiveFilterHint text={filterHint ? `Filter: ${filterHint}` : null} />
+        </div>
+        <FilterDrawer activeCount={activeFilterCount} title="Filter Dashboard" onReset={resetFilter}>
+          <div className="space-y-1.5">
+            <Label htmlFor="filter-date">Tanggal</Label>
+            <Input
+              id="filter-date"
+              type="date"
+              value={date}
+              max={todayISO()}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Pegawai</Label>
+            <Select value={employeeId} onValueChange={setEmployeeId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Semua pegawai" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="semua">Semua pegawai</SelectItem>
+                {(employeeOptions.data ?? []).map((e) => (
+                  <SelectItem key={e.id} value={String(e.id)}>
+                    {e.name} ({e.employee_code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Shift</Label>
+            <Select value={shiftId} onValueChange={setShiftId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Semua shift" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="semua">Semua shift</SelectItem>
+                {shiftOptions.map((s) => (
+                  <SelectItem key={s.id} value={String(s.id)}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </FilterDrawer>
       </motion.div>
 
       {/* Ringkasan */}
       {dashboardQuery.isLoading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 sm:h-32" />
+            <Skeleton key={i} className="h-16 sm:h-[72px]" />
           ))}
         </div>
       ) : dashboardQuery.isError ? (
@@ -209,6 +230,54 @@ export function DashboardPage() {
         )
       )}
 
+      {/* Ringkasan jam kerja & lembur (tanpa nominal gaji) */}
+      {summary?.payroll && counts && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4">
+          <StatCard
+            title="Jam Kerja Normal"
+            value={formatWorkMinutes(summary.payroll.total_normal_minutes)}
+            subtitle={`${summary.payroll.total_normal_hours.toFixed(2)} jam`}
+            icon={Hourglass}
+            tone="emerald"
+            index={0}
+          />
+          <StatCard
+            title="Lembur"
+            value={formatOvertime(summary.payroll.total_overtime_minutes)}
+            subtitle="Total menit lembur"
+            icon={Timer}
+            tone="violet"
+            index={1}
+          />
+        </div>
+      )}
+
+      {/* Visualisasi */}
+      {dashboardQuery.isLoading ? (
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-60 sm:h-64" />
+          ))}
+        </div>
+      ) : (
+        counts &&
+        summary && (
+          <div>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <h2 className="min-w-0 flex-1 truncate text-base font-bold sm:text-lg">
+                Visualisasi
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+              <AttendanceDonut counts={counts} />
+              <ShiftBar rows={summary.rows} />
+              <CheckinHistogram rows={summary.rows} />
+              <TopOvertime rows={summary.rows} />
+            </div>
+          </div>
+        )
+      )}
+
       {/* Rincian pegawai */}
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -225,7 +294,7 @@ export function DashboardPage() {
             {dashboardQuery.isLoading ? (
               <div className="space-y-3 p-4">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-14" />
+                  <Skeleton key={i} className="h-12" />
                 ))}
               </div>
             ) : !summary || summary.rows.length === 0 ? (
@@ -238,11 +307,13 @@ export function DashboardPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[200px]">Pegawai</TableHead>
+                    <TableHead>Pegawai</TableHead>
                     <TableHead className="hidden w-36 md:table-cell">Shift / Jadwal</TableHead>
                     <TableHead className="hidden w-24 sm:table-cell">Masuk</TableHead>
                     <TableHead className="hidden w-24 sm:table-cell">Pulang</TableHead>
-                    <TableHead className="w-[120px] text-right">Status</TableHead>
+                    <TableHead className="hidden w-24 lg:table-cell">Jam Kerja</TableHead>
+                    <TableHead className="hidden w-24 lg:table-cell">Lembur</TableHead>
+                    <TableHead className="w-[104px] text-right">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -256,7 +327,7 @@ export function DashboardPage() {
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <Avatar className="h-9 w-9 shrink-0">
+                          <Avatar className="h-8 w-8 shrink-0">
                             <AvatarFallback className={`text-xs font-bold ${avatarTone(row.employee_name)}`}>
                               {initials(row.employee_name)}
                             </AvatarFallback>
@@ -292,6 +363,12 @@ export function DashboardPage() {
                       </TableCell>
                       <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">
                         {formatJam(row.check_out_at)}
+                      </TableCell>
+                      <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">
+                        {formatWorkMinutes(row.normal_work_minutes)}
+                      </TableCell>
+                      <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">
+                        {formatOvertime(row.overtime_minutes)}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end">

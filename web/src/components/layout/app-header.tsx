@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { initials } from '@/lib/format';
+import { HEADER_ACTIONS_ID } from './header-actions';
 
 interface AppHeaderProps {
   collapsed: boolean;
@@ -46,7 +47,9 @@ export function AppHeader({ collapsed, onToggleCollapse, onOpenMobile, title }: 
 
       <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">{title}</h1>
 
-      <div className="ml-auto shrink-0">
+      <div id={HEADER_ACTIONS_ID} className="flex min-w-0 shrink-0 items-center gap-1.5" />
+
+      <div className="shrink-0">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex max-w-full items-center gap-2 px-2">

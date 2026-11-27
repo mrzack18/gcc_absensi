@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment files (keep only *.example)
+.env
+.env.local
+.env.*.local
+
+# Build output & artifacts
+web/dist/
+dist/
+build/
+*.zip
+*.7z
+*.tar.gz
+
+# Database dumps (migrations live under backend/src/db)
+/gcc_absensi_*.sql
+*.sql
+!backend/src/db/**/*.sql
+
+# Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Local editor / tooling
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
+.DS_Store
+*.log

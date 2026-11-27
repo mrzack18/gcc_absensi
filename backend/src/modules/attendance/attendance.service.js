@@ -4,6 +4,7 @@ const pool = require('../../config/db');
 const { badRequest, conflict, notFound, forbidden } = require('../../utils/errors');
 const { findNearestWithinRadius } = require('../../utils/geo');
 const env = require('../../config/env');
+const payroll = require('../payroll/payroll.service');
 
 function todayLocal() {
   const d = new Date();
@@ -113,6 +114,20 @@ async function getAttendanceById(id, employeeId) {
     [id]
   );
   att.checklists = checklists;
+
+  // Lampirkan data payroll (jam kerja & lembur). Nominal gaji TIDAK ditampilkan
+  // di endpoint publik — tersedia hanya di /admin/payroll/summary.
+  const settings = await payroll.resolveSettings(att.employee_id);
+  const calc = payroll.annotateAttendance(att, settings);
+  Object.assign(att, {
+    normal_work_minutes: calc.normal_work_minutes,
+    normal_work_hours: calc.normal_work_hours,
+    overtime_minutes: calc.overtime_minutes,
+    hourly_rate: calc.hourly_rate,
+    overtime_multiplier: calc.overtime_multiplier,
+    rate_per_minute: calc.rate_per_minute,
+    rate_per_second: calc.rate_per_second,
+  });
   return att;
 }
 

@@ -19,7 +19,7 @@ async function list({ q, status, page = 1, limit = 20 } = {}) {
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const [rows] = await pool.query(
-    `SELECT e.id, e.employee_code, e.phone, e.position, e.status,
+    `SELECT e.id, e.employee_code, e.phone, e.position, e.payday, e.hire_date, e.status,
             u.id AS user_id, u.name, u.email, u.role
        FROM employees e
        JOIN users u ON u.id = e.user_id
@@ -42,7 +42,7 @@ async function list({ q, status, page = 1, limit = 20 } = {}) {
 
 async function getById(id) {
   const [rows] = await pool.query(
-    `SELECT e.id, e.employee_code, e.phone, e.position, e.status,
+    `SELECT e.id, e.employee_code, e.phone, e.position, e.payday, e.hire_date, e.status,
             u.id AS user_id, u.name, u.email, u.role
        FROM employees e
        JOIN users u ON u.id = e.user_id
@@ -72,10 +72,12 @@ async function create(data) {
        VALUES (?, ?, ?, 'pegawai')`,
       [data.name, data.email, hash]
     );
+    const hireDate = data.hire_date ? data.hire_date.toISOString().slice(0, 10) : null;
     const [e] = await conn.query(
-      `INSERT INTO employees (user_id, employee_code, phone, position, status)
-       VALUES (?, ?, ?, ?, ?)`,
-      [u.insertId, data.employee_code, data.phone || null, data.position || null, data.status || 'aktif']
+      `INSERT INTO employees (user_id, employee_code, phone, position, payday, hire_date, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [u.insertId, data.employee_code, data.phone || null, data.position || null,
+       data.payday ?? null, hireDate, data.status || 'aktif']
     );
 
     await conn.commit();
@@ -89,7 +91,7 @@ async function create(data) {
 }
 
 async function update(id, data) {
-  // Update user.name + employees.{phone,position,status} berdasarkan id employee
+  // Update user.name + employees.{phone,position,payday,hire_date,status} berdasarkan id employee
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -107,6 +109,13 @@ async function update(id, data) {
     const params = [];
     if (data.phone !== undefined) { fields.push('phone = ?'); params.push(data.phone || null); }
     if (data.position !== undefined) { fields.push('position = ?'); params.push(data.position || null); }
+    if (data.payday !== undefined) { fields.push('payday = ?'); params.push(data.payday); }
+    if (data.hire_date !== undefined) {
+      const hireDate = data.hire_date
+        ? (data.hire_date instanceof Date ? data.hire_date.toISOString().slice(0, 10) : data.hire_date)
+        : null;
+      fields.push('hire_date = ?'); params.push(hireDate);
+    }
     if (data.status !== undefined) { fields.push('status = ?'); params.push(data.status); }
     if (fields.length > 0) {
       params.push(id);

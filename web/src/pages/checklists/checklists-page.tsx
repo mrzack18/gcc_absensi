@@ -31,10 +31,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PageHeader } from '@/components/shared/page-header';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { HeaderActions } from '@/components/layout/header-actions';
 import { type ChecklistItem, isChecklistActive } from '@/types/checklist';
 import { cn } from '@/lib/utils';
 
@@ -78,30 +78,26 @@ export function ChecklistsPage() {
 
   return (
     <div className="w-full min-w-0">
-      <PageHeader
-        title="Checklist Checkout"
-        description="Daftar item wajib yang harus diselesaikan pegawai saat check-out."
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => listQuery.refetch()} className="shrink-0">
-              <RefreshCw className={`h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Muat Ulang</span>
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
-              className="shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <span className="sm:hidden">Tambah</span>
-              <span className="hidden sm:inline">Tambah Item</span>
-            </Button>
-          </>
-        }
-      />
+      <HeaderActions>
+        <Button variant="outline" size="sm" onClick={() => listQuery.refetch()} className="shrink-0">
+          <RefreshCw className={`h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Muat Ulang</span>
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            setEditing(null);
+            setDialogOpen(true);
+          }}
+          className="shrink-0"
+        >
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Tambah Item</span>
+        </Button>
+      </HeaderActions>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Daftar item wajib yang harus diselesaikan pegawai saat check-out.
+      </p>
 
       {toast && (
         <motion.div
@@ -118,7 +114,7 @@ export function ChecklistsPage() {
           {listQuery.isLoading ? (
             <div className="space-y-3 p-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-14" />
+                <Skeleton key={i} className="h-12" />
               ))}
             </div>
           ) : listQuery.isError ? (
@@ -139,9 +135,9 @@ export function ChecklistsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[200px]">Item</TableHead>
+                  <TableHead>Item</TableHead>
                   <TableHead className="hidden w-20 sm:table-cell">Urutan</TableHead>
-                  <TableHead className="w-[110px]">Status</TableHead>
+                  <TableHead className="hidden w-[110px] sm:table-cell">Status</TableHead>
                   <TableHead className="w-[148px] text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -172,7 +168,7 @@ export function ChecklistsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">{item.order_index}</TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         <Badge variant={active ? 'success' : 'muted'} className="shrink-0 whitespace-nowrap">
                           {active ? 'Aktif' : 'Nonaktif'}
                         </Badge>

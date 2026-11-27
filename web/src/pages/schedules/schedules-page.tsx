@@ -5,7 +5,6 @@ import {
   CalendarCheck2,
   Palmtree,
   RefreshCw,
-  RotateCcw,
   Umbrella,
 } from 'lucide-react';
 import { useSchedules } from '@/hooks/use-schedules';
@@ -32,11 +31,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Pagination } from '@/components/shared/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ActiveFilterHint, FilterDrawer } from '@/components/shared/filter-drawer';
+import { HeaderActions } from '@/components/layout/header-actions';
 import type { ScheduleFilters, ScheduleStatus } from '@/types/schedule';
 import { SCHEDULE_STATUS_OPTIONS } from '@/types/schedule';
 import {
@@ -109,13 +109,6 @@ export function SchedulesPage() {
     return { terjadwal, libur, cuti, total: rows.length };
   }, [rows]);
 
-  const hasFilter =
-    employeeId !== 'semua' ||
-    shiftId !== 'semua' ||
-    status !== 'semua' ||
-    dateFrom !== DEFAULT_RANGE.from ||
-    dateTo !== DEFAULT_RANGE.to;
-
   const resetFilter = () => {
     setDateFrom(DEFAULT_RANGE.from);
     setDateTo(DEFAULT_RANGE.to);
@@ -125,26 +118,51 @@ export function SchedulesPage() {
     setPage(1);
   };
 
+  const activeFilterCount =
+    (dateFrom !== DEFAULT_RANGE.from || dateTo !== DEFAULT_RANGE.to ? 1 : 0) +
+    (employeeId !== 'semua' ? 1 : 0) +
+    (shiftId !== 'semua' ? 1 : 0) +
+    (status !== 'semua' ? 1 : 0);
+
+  const employeeName = employeeOptions.data?.find((e) => String(e.id) === employeeId)?.name;
+  const shiftName = shiftOptions.find((s) => String(s.id) === shiftId)?.name;
+  const statusLabel = SCHEDULE_STATUS_OPTIONS.find((s) => s.value === status)?.label;
+  const filterHint =
+    activeFilterCount === 0
+      ? null
+      : [
+          dateFrom !== DEFAULT_RANGE.from || dateTo !== DEFAULT_RANGE.to
+            ? `${formatTanggalShort(dateFrom)} – ${formatTanggalShort(dateTo)}`
+            : null,
+          employeeId !== 'semua' ? (employeeName ?? 'Pegawai') : null,
+          shiftId !== 'semua' ? (shiftName ?? 'Shift') : null,
+          status !== 'semua' ? (statusLabel ?? 'Status') : null,
+        ]
+          .filter(Boolean)
+          .join(' • ');
+
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="w-full min-w-0">
-      <PageHeader
-        title="Jadwal Pegawai"
-        description="Jadwal kerja pegawai — hanya lihat, tidak dapat diubah dari panel ini."
-        actions={
-          <Button variant="outline" size="sm" onClick={() => schedulesQuery.refetch()} className="shrink-0">
-            <RefreshCw className={`h-4 w-4 ${schedulesQuery.isFetching ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Muat Ulang</span>
-          </Button>
-        }
-      />
+      <HeaderActions>
+        <Button variant="outline" size="sm" onClick={() => schedulesQuery.refetch()} className="shrink-0">
+          <RefreshCw className={`h-4 w-4 ${schedulesQuery.isFetching ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Muat Ulang</span>
+        </Button>
+      </HeaderActions>
+      <p className="mb-4 text-sm text-muted-foreground sm:mb-5">
+        Jadwal kerja pegawai.
+      </p>
 
       {/* Filter */}
-      <Card className="mb-4 sm:mb-5">
-        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] xl:items-end">
+      <div className="mb-4 flex items-start justify-end gap-2 sm:mb-5">
+        <div className="min-w-0 flex-1">
+          <ActiveFilterHint text={filterHint ? `Filter: ${filterHint}` : null} />
+        </div>
+        <FilterDrawer activeCount={activeFilterCount} title="Filter Jadwal" onReset={resetFilter}>
           <div className="space-y-1.5">
             <Label htmlFor="sch-from">Dari Tanggal</Label>
             <Input
@@ -226,14 +244,8 @@ export function SchedulesPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-end sm:col-span-2 lg:col-span-3 xl:col-span-1">
-            <Button variant="outline" onClick={resetFilter} disabled={!hasFilter} className="w-full xl:w-auto xl:whitespace-nowrap">
-              <RotateCcw className="h-4 w-4" />
-              Reset
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </FilterDrawer>
+      </div>
 
       {/* Ringkasan */}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:gap-4 md:grid-cols-4">
@@ -249,7 +261,7 @@ export function SchedulesPage() {
           {schedulesQuery.isLoading ? (
             <div className="space-y-3 p-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-14" />
+                <Skeleton key={i} className="h-12" />
               ))}
             </div>
           ) : schedulesQuery.isError ? (
@@ -271,10 +283,10 @@ export function SchedulesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[220px]">Pegawai</TableHead>
+                    <TableHead>Pegawai</TableHead>
                     <TableHead className="hidden w-32 md:table-cell">Tanggal</TableHead>
                     <TableHead className="hidden min-w-[140px] lg:table-cell">Shift</TableHead>
-                    <TableHead className="w-[124px] text-right">Status</TableHead>
+                    <TableHead className="w-[104px] text-right">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -290,7 +302,7 @@ export function SchedulesPage() {
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <Avatar className="h-9 w-9 shrink-0">
+                            <Avatar className="h-8 w-8 shrink-0">
                               <AvatarFallback className={`text-xs font-bold ${avatarTone(r.employee_name)}`}>
                                 {initials(r.employee_name)}
                               </AvatarFallback>
@@ -336,7 +348,7 @@ export function SchedulesPage() {
         </CardContent>
       </Card>
       <p className="mt-3 text-xs text-muted-foreground">
-        Jadwal hanya dapat dilihat — hubungi admin untuk perubahan. Maksimal 500 data ditampilkan.
+        Maksimal 500 data ditampilkan.
       </p>
     </div>
   );

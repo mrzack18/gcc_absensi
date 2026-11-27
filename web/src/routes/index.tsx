@@ -7,9 +7,11 @@ import { DashboardPage } from '@/pages/dashboard/dashboard-page';
 import { ReportsPage } from '@/pages/reports/reports-page';
 import { ReportDetailPage } from '@/pages/reports/report-detail-page';
 import { SchedulesPage } from '@/pages/schedules/schedules-page';
+import { LocationsPage } from '@/pages/locations/locations-page';
 import { EmployeesPage } from '@/pages/employees/employees-page';
 import { ChecklistsPage } from '@/pages/checklists/checklists-page';
 import { ProfilePage } from '@/pages/profile/profile-page';
+import { PayrollPage } from '@/pages/payroll/payroll-page';
 import { Button } from '@/components/ui/button';
 
 function Splash() {
@@ -62,9 +64,11 @@ function ProtectedRoutes() {
             <Route path="reports" element={<ReportsPage />} />
             <Route path="reports/:id" element={<ReportDetailPage />} />
             <Route path="schedules" element={<SchedulesPage />} />
+            <Route path="locations" element={<LocationsPage />} />
             <Route path="employees" element={<EmployeesPage />} />
             <Route path="checklists" element={<ChecklistsPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="payroll" element={<PayrollPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

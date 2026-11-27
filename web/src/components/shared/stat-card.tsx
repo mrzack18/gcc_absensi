@@ -3,7 +3,7 @@ import { type LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-export type StatTone = 'blue' | 'green' | 'amber' | 'red' | 'sky' | 'teal' | 'slate';
+export type StatTone = 'blue' | 'green' | 'amber' | 'red' | 'sky' | 'teal' | 'slate' | 'emerald' | 'violet';
 
 const TONE_CLASS: Record<StatTone, string> = {
   blue: 'bg-blue-100 text-blue-600',
@@ -13,6 +13,8 @@ const TONE_CLASS: Record<StatTone, string> = {
   sky: 'bg-sky-100 text-sky-600',
   teal: 'bg-teal-100 text-teal-600',
   slate: 'bg-slate-100 text-slate-600',
+  emerald: 'bg-emerald-100 text-emerald-600',
+  violet: 'bg-violet-100 text-violet-600',
 };
 
 interface StatCardProps {
@@ -32,13 +34,13 @@ export function StatCard({ title, value, icon: Icon, tone = 'blue', subtitle, in
       transition={{ duration: 0.35, delay: index * 0.06, ease: 'easeOut' }}
     >
       <Card className="h-full overflow-hidden">
-        <CardContent className="flex h-full flex-col gap-2.5 p-4 sm:p-4 lg:p-5">
-          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', TONE_CLASS[tone])}>
-            <Icon className="h-5 w-5" />
+        <CardContent className="flex h-full flex-row items-center gap-3 p-3 sm:gap-3.5 sm:p-4">
+          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10', TONE_CLASS[tone])}>
+            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 min-h-[2rem] text-xs font-medium leading-snug text-muted-foreground sm:text-[13px]">{title}</p>
-            <p className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{value}</p>
+            <p className="truncate text-xs font-medium leading-snug text-muted-foreground">{title}</p>
+            <p className="text-lg font-bold tabular-nums leading-tight sm:text-xl">{value}</p>
             {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
           </div>
         </CardContent>

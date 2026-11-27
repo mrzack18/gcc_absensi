@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Hourglass,
   LogIn,
   LogOut,
   MapPin,
@@ -37,6 +38,7 @@ import {
   formatJam,
   formatOvertime,
   formatTanggalLong,
+  formatWorkMinutes,
   initials,
 } from '@/lib/format';
 
@@ -54,7 +56,7 @@ export function ReportDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-40" />
+        <Skeleton className="h-32" />
         <div className="grid gap-4 md:grid-cols-2">
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
@@ -123,9 +125,9 @@ export function ReportDetailPage() {
       {/* Ringkasan */}
       <motion.div {...sectionAnim} transition={{ duration: 0.3 }}>
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] p-4 text-white sm:p-6">
+          <div className="bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] p-4 text-white sm:p-5">
             <div className="flex items-center gap-3 sm:gap-4">
-              <Avatar className="h-12 w-12 shrink-0 sm:h-14 sm:w-14">
+              <Avatar className="h-10 w-10 shrink-0 sm:h-12 sm:w-12">
                 <AvatarFallback className={`text-base font-bold sm:text-lg ${avatarTone(d.employee_name)}`}>
                   {initials(d.employee_name)}
                 </AvatarFallback>
@@ -147,6 +149,42 @@ export function ReportDetailPage() {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* Ringkasan jam kerja & lembur (tanpa nominal gaji) */}
+      <motion.div {...sectionAnim} transition={{ duration: 0.3, delay: 0.04 }}>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                <Hourglass className="h-4 w-4" />
+              </span>
+              Jam Kerja & Lembur
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <Info
+              label="Jam Kerja Normal"
+              value={formatWorkMinutes(d.normal_work_minutes)}
+              sub={d.normal_work_hours != null ? `${d.normal_work_hours.toFixed(2)} jam` : undefined}
+            />
+            <Info
+              label="Lembur"
+              value={formatOvertime(d.overtime_minutes)}
+              sub={d.overtime_multiplier ? `Tarif lembur ${d.overtime_multiplier}x dari tarif normal` : undefined}
+            />
+            <Info
+              label="Status"
+              value={d.status === 'hadir' ? 'Hadir' : d.status === 'terlambat' ? 'Terlambat' : d.status === 'tidak_hadir' ? 'Tidak Hadir' : 'Belum Checkout'}
+            />
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      <p className="px-1 text-xs text-muted-foreground">
+        Perhitungan gaji bulanan tersedia di menu{' '}
+        <span className="font-semibold">Penggajian → Pengaturan Gaji</span>{' '}
+        berdasarkan periode gaji ({d.employee_code}).
+      </p>
 
       {/* Check-in & Check-out */}
       <div className="grid items-stretch gap-4 md:grid-cols-2">
@@ -273,11 +311,11 @@ export function ReportDetailPage() {
   );
 }
 
-function Info({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Info({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
     <div className="min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-sm font-semibold tabular-nums" title={value}>{value}</p>
+      <p className="truncate text-sm font-semibold tabular-nums" title={String(value)}>{value}</p>
       {sub && <p className="truncate text-xs tabular-nums text-muted-foreground" title={sub}>{sub}</p>}
     </div>
   );

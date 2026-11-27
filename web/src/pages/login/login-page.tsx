@@ -152,10 +152,6 @@ export function LoginPage() {
               )}
             </Button>
           </form>
-
-          <p className="mt-5 text-center text-xs text-muted-foreground">
-            Lupa password? Hubungi administrator.
-          </p>
         </motion.div>
 
         <p className="mt-4 text-center text-xs text-white/70">GCC Absensi v0.1 — Khusus Role Owner</p>

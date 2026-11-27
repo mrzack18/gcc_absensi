@@ -1,4 +1,5 @@
 const pool = require('../../config/db');
+const payroll = require('../payroll/payroll.service');
 
 const STATUS = ['hadir', 'terlambat', 'tidak_hadir', 'belum_checkout'];
 
@@ -39,7 +40,27 @@ async function list({
      LIMIT ?`,
     [...params, limit]
   );
-  return rows;
+
+  // Hitung settings per-row (cache per employee untuk efisiensi).
+  const cache = new Map();
+  return Promise.all(rows.map(async (r) => {
+    let settings = cache.get(r.employee_id);
+    if (!settings) {
+      settings = await payroll.resolveSettings(r.employee_id);
+      cache.set(r.employee_id, settings);
+    }
+    const calc = payroll.annotateAttendance(r, settings);
+    // Laporan publik: hanya tampilkan menit (jam kerja & lembur). Nominal gaji
+    // disembunyikan — hanya tersedia di endpoint payroll summary (admin/owner).
+    return {
+      ...r,
+      normal_work_minutes: calc.normal_work_minutes,
+      normal_work_hours: calc.normal_work_hours,
+      overtime_minutes: calc.overtime_minutes,
+      hourly_rate: calc.hourly_rate,
+      overtime_multiplier: calc.overtime_multiplier,
+    };
+  }));
 }
 
 /** List pegawai yang punya jadwal pada tanggal tertentu tapi tidak hadir (untuk follow-up). */
@@ -83,7 +104,9 @@ function fmtIsoToLocal(iso) {
 function rowsToCsv(rows) {
   const header = [
     'Tanggal', 'Kode Pegawai', 'Nama', 'Shift', 'Jam Masuk', 'Jam Pulang',
-    'Check-in', 'Check-out', 'Status', 'Lembur (menit)',
+    'Check-in', 'Check-out', 'Status',
+    'Jam Kerja Normal (menit)', 'Jam Kerja Normal (jam)',
+    'Lembur (menit)',
   ];
   const lines = [header.map(csvEscape).join(',')];
   for (const r of rows) {
@@ -97,6 +120,8 @@ function rowsToCsv(rows) {
       fmtIsoToLocal(r.check_in_at),
       fmtIsoToLocal(r.check_out_at),
       r.status,
+      r.normal_work_minutes || 0,
+      r.normal_work_hours || 0,
       r.overtime_minutes || 0,
     ];
     lines.push(line.map(csvEscape).join(','));

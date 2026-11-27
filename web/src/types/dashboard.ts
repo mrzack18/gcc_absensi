@@ -27,12 +27,23 @@ export interface DashboardRow {
   attendance_status: AttendanceStatus | null;
   check_in_at: string | null;
   check_out_at: string | null;
-  overtime_minutes: number | null;
+  overtime_minutes: number;
+  normal_work_minutes: number;
+  normal_work_hours: number;
+  hourly_rate: number;
+  overtime_multiplier: number;
+}
+
+export interface DashboardPayroll {
+  total_normal_minutes: number;
+  total_normal_hours: number;
+  total_overtime_minutes: number;
 }
 
 export interface DashboardSummary {
   date: string;
   counts: DashboardCounts;
+  payroll: DashboardPayroll;
   rows: DashboardRow[];
 }
 

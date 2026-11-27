@@ -106,3 +106,21 @@ export function formatOvertime(minutes?: number | null): string {
   if (m === 0) return `${h}j`;
   return `${h}j ${m}m`;
 }
+
+/** Format menit -> "5j 30m" / "45m" / "0m". */
+export function formatWorkMinutes(minutes?: number | null): string {
+  if (minutes == null || minutes <= 0) return '0m';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}j`;
+  return `${h}j ${m}m`;
+}
+
+/** Format rupiah: 60000 -> "Rp60.000". */
+export function formatRupiah(amount?: number | null): string {
+  if (amount == null) return 'Rp0';
+  const n = Math.round(Number(amount) || 0);
+  if (n === 0) return 'Rp0';
+  return `Rp${n.toLocaleString('id-ID')}`;
+}

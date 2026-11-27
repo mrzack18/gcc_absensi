@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { token, user: loggedUser } = res.data.data;
         if (loggedUser.role !== 'owner') {
           throw new Error(
-            'Akun ini bukan role Owner. Gunakan aplikasi mobile atau hubungi administrator.',
+            'Akun ini bukan role Owner. Gunakan aplikasi mobile.',
           );
         }
         localStorage.setItem(TOKEN_KEY, token);

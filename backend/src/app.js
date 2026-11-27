@@ -19,6 +19,7 @@ const adminAttendanceRoutes = require('./modules/attendance/admin_attendance.rou
 const notificationsRoutes = require('./modules/notifications/notifications.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const reportsRoutes = require('./modules/reports/reports.routes');
+const payrollRoutes = require('./modules/payroll/payroll.routes');
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use('/api/me', attendanceRoutes);     // /me/today + /me/attendance/* (pegaw
 app.use('/api/admin/attendances', adminAttendanceRoutes); // /admin/attendances/:id
 app.use('/api/admin/dashboard', dashboardRoutes);
 app.use('/api/admin/reports', reportsRoutes);
+app.use('/api/admin/payroll', payrollRoutes);
 
 app.use((req, res) => {
   res

@@ -6,8 +6,10 @@ import { AppHeader } from './app-header';
 const TITLE_MAP: { prefix: string; title: string }[] = [
   { prefix: '/reports', title: 'Laporan Absensi' },
   { prefix: '/schedules', title: 'Jadwal Pegawai' },
+  { prefix: '/locations', title: 'Lokasi Toko' },
   { prefix: '/employees', title: 'Kelola Pegawai' },
   { prefix: '/checklists', title: 'Checklist Checkout' },
+  { prefix: '/payroll', title: 'Pengaturan Gaji' },
   { prefix: '/profile', title: 'Profil Saya' },
   { prefix: '/', title: 'Dashboard' },
 ];

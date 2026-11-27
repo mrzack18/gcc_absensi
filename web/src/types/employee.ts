@@ -8,6 +8,8 @@ export interface Employee {
   employee_code: string;
   phone: string | null;
   position: string | null;
+  payday: number | null;
+  hire_date: string | null;
   status: EmployeeStatus;
   role?: string;
 }
@@ -40,5 +42,7 @@ export interface UpdateEmployeePayload {
   name?: string;
   phone?: string | null;
   position?: string | null;
+  payday?: number | null;
+  hire_date?: string | null;
   status?: EmployeeStatus;
 }

@@ -7,7 +7,11 @@ export interface ReportItem {
   status: AttendanceStatus;
   check_in_at: string | null;
   check_out_at: string | null;
-  overtime_minutes: number | null;
+  overtime_minutes: number;
+  normal_work_minutes: number;
+  normal_work_hours: number;
+  hourly_rate: number;
+  overtime_multiplier: number;
   shift_id: number | null;
   shift_name: string | null;
   shift_start: string | null;
@@ -44,7 +48,7 @@ export interface AttendanceDetail {
   check_out_photo_path: string | null;
   check_out_lat: number | string | null;
   check_out_lng: number | string | null;
-  overtime_minutes: number | null;
+  overtime_minutes: number;
   work_report: string | null;
   status: AttendanceStatus;
   employee_name: string;
@@ -54,4 +58,10 @@ export interface AttendanceDetail {
   shift_start: string | null;
   shift_end: string | null;
   checklists: ChecklistEntry[];
+  normal_work_minutes: number;
+  normal_work_hours: number;
+  overtime_multiplier: number;
+  hourly_rate: number;
+  rate_per_minute: number;
+  rate_per_second: number;
 }

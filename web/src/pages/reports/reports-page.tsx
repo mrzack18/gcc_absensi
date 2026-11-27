@@ -6,10 +6,14 @@ import {
   ClipboardList,
   Clock3,
   Download,
+  Eye,
   Loader2,
   LogOut,
   RefreshCw,
-  RotateCcw,
+} from 'lucide-react';
+import {
+  Hourglass,
+  Timer,
 } from 'lucide-react';
 import { exportReportsCsv, useReports } from '@/hooks/use-reports';
 import { useEmployeeOptions } from '@/hooks/use-employees';
@@ -34,18 +38,21 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
 import { StatusBadge, STATUS_OPTIONS } from '@/components/shared/status-badge';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { HeaderActions } from '@/components/layout/header-actions';
+import { ActiveFilterHint, FilterDrawer } from '@/components/shared/filter-drawer';
 import type { ReportFilters } from '@/types/report';
 import type { AttendanceStatus } from '@/types/dashboard';
 import {
   avatarTone,
   formatJam,
   formatOvertime,
+  formatRupiah,
   formatTanggalShort,
+  formatWorkMinutes,
   initials,
   last7DaysISO,
 } from '@/lib/format';
@@ -86,17 +93,20 @@ export function ReportsPage() {
     let hadir = 0;
     let terlambat = 0;
     let belumCheckout = 0;
+    let totalWorkMinutes = 0;
+    let totalOvertime = 0;
     for (const r of rows) {
       if (r.status === 'hadir') hadir += 1;
       else if (r.status === 'terlambat') terlambat += 1;
       else if (r.status === 'belum_checkout') belumCheckout += 1;
+      totalWorkMinutes += r.normal_work_minutes || 0;
+      totalOvertime += r.overtime_minutes || 0;
     }
-    return { hadir, terlambat, belumCheckout, total: rows.length };
+    return {
+      hadir, terlambat, belumCheckout, total: rows.length,
+      totalWorkMinutes, totalOvertime,
+    };
   }, [rows]);
-
-  const hasFilter =
-    employeeId !== 'semua' || shiftId !== 'semua' || status !== 'semua' ||
-    dateFrom !== DEFAULT_RANGE.from || dateTo !== DEFAULT_RANGE.to;
 
   const resetFilter = () => {
     setDateFrom(DEFAULT_RANGE.from);
@@ -105,6 +115,29 @@ export function ReportsPage() {
     setShiftId('semua');
     setStatus('semua');
   };
+
+  const activeFilterCount =
+    (dateFrom !== DEFAULT_RANGE.from || dateTo !== DEFAULT_RANGE.to ? 1 : 0) +
+    (employeeId !== 'semua' ? 1 : 0) +
+    (shiftId !== 'semua' ? 1 : 0) +
+    (status !== 'semua' ? 1 : 0);
+
+  const employeeName = employeeOptions.data?.find((e) => String(e.id) === employeeId)?.name;
+  const shiftName = shiftOptions.find((s) => String(s.id) === shiftId)?.name;
+  const statusLabel = STATUS_OPTIONS.find((s) => s.value === status)?.label;
+  const filterHint =
+    activeFilterCount === 0
+      ? null
+      : [
+          dateFrom !== DEFAULT_RANGE.from || dateTo !== DEFAULT_RANGE.to
+            ? `${formatTanggalShort(dateFrom)} – ${formatTanggalShort(dateTo)}`
+            : null,
+          employeeId !== 'semua' ? (employeeName ?? 'Pegawai') : null,
+          shiftId !== 'semua' ? (shiftName ?? 'Shift') : null,
+          status !== 'semua' ? (statusLabel ?? 'Status') : null,
+        ]
+          .filter(Boolean)
+          .join(' • ');
 
   const handleExport = async () => {
     setExporting(true);
@@ -120,23 +153,19 @@ export function ReportsPage() {
 
   return (
     <div className="w-full min-w-0">
-      <PageHeader
-        title="Laporan Absensi"
-        description="Riwayat kehadiran pegawai beserta detail check-in dan check-out."
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => reportsQuery.refetch()} className="shrink-0">
-              <RefreshCw className={`h-4 w-4 ${reportsQuery.isFetching ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Muat Ulang</span>
-            </Button>
-            <Button size="sm" onClick={handleExport} disabled={exporting || rows.length === 0} className="shrink-0">
-              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              <span className="sm:hidden">Export</span>
-              <span className="hidden sm:inline">Export CSV</span>
-            </Button>
-          </>
-        }
-      />
+      <HeaderActions>
+        <Button variant="outline" size="sm" onClick={() => reportsQuery.refetch()} className="shrink-0">
+          <RefreshCw className={`h-4 w-4 ${reportsQuery.isFetching ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Muat Ulang</span>
+        </Button>
+        <Button size="sm" onClick={handleExport} disabled={exporting || rows.length === 0} className="shrink-0">
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          <span className="hidden sm:inline">Export CSV</span>
+        </Button>
+      </HeaderActions>
+      <p className="mb-4 text-sm text-muted-foreground sm:mb-5">
+        Riwayat kehadiran pegawai beserta detail check-in dan check-out.
+      </p>
 
       {exportError && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
@@ -145,8 +174,11 @@ export function ReportsPage() {
       )}
 
       {/* Filter */}
-      <Card className="mb-4 sm:mb-5">
-        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] xl:items-end">
+      <div className="mb-4 flex items-start justify-end gap-2 sm:mb-5">
+        <div className="min-w-0 flex-1">
+          <ActiveFilterHint text={filterHint ? `Filter: ${filterHint}` : null} />
+        </div>
+        <FilterDrawer activeCount={activeFilterCount} title="Filter Laporan" onReset={resetFilter}>
           <div className="space-y-1.5">
             <Label htmlFor="rep-from">Dari Tanggal</Label>
             <Input id="rep-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
@@ -193,22 +225,38 @@ export function ReportsPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-end sm:col-span-2 lg:col-span-3 xl:col-span-1">
-            <Button variant="outline" onClick={resetFilter} disabled={!hasFilter} className="w-full xl:w-auto xl:whitespace-nowrap">
-              <RotateCcw className="h-4 w-4" />
-              Reset
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </FilterDrawer>
+      </div>
 
       {/* Ringkasan */}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:gap-4 md:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-3 sm:mb-4 sm:gap-4 md:grid-cols-4">
         <StatCard title="Total Data" value={summary.total} icon={ClipboardList} tone="blue" index={0} />
         <StatCard title="Hadir" value={summary.hadir} icon={CheckCircle2} tone="green" index={1} />
         <StatCard title="Terlambat" value={summary.terlambat} icon={Clock3} tone="amber" index={2} />
         <StatCard title="Blm Checkout" value={summary.belumCheckout} icon={LogOut} tone="sky" index={3} />
       </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:gap-4 md:grid-cols-2">
+        <StatCard
+          title="Total Jam Kerja Normal"
+          value={formatWorkMinutes(summary.totalWorkMinutes)}
+          subtitle={`${(summary.totalWorkMinutes / 60).toFixed(2)} jam`}
+          icon={Hourglass}
+          tone="emerald"
+          index={0}
+        />
+        <StatCard
+          title="Total Lembur"
+          value={formatOvertime(summary.totalOvertime)}
+          subtitle="Total menit lembur"
+          icon={Timer}
+          tone="violet"
+          index={1}
+        />
+      </div>
+      <p className="mb-4 -mt-2 text-xs text-muted-foreground sm:mb-5">
+        Nominal gaji & lembur tersedia di menu{' '}
+        <span className="font-semibold">Penggajian → Pengaturan Gaji</span> berdasarkan periode gaji tiap pegawai.
+      </p>
 
       {/* Tabel */}
       <Card className="overflow-hidden">
@@ -216,7 +264,7 @@ export function ReportsPage() {
           {reportsQuery.isLoading ? (
             <div className="space-y-3 p-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-14" />
+                <Skeleton key={i} className="h-12" />
               ))}
             </div>
           ) : reportsQuery.isError ? (
@@ -237,12 +285,17 @@ export function ReportsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[220px]">Pegawai</TableHead>
+                  <TableHead>Pegawai</TableHead>
                   <TableHead className="hidden w-28 md:table-cell">Tanggal</TableHead>
                   <TableHead className="hidden w-36 lg:table-cell">Shift</TableHead>
                   <TableHead className="hidden w-24 sm:table-cell">Masuk</TableHead>
                   <TableHead className="hidden w-24 sm:table-cell">Pulang</TableHead>
-                  <TableHead className="w-[124px] text-right">Status</TableHead>
+                  <TableHead className="hidden w-24 lg:table-cell">Jam Kerja</TableHead>
+                  <TableHead className="hidden w-20 lg:table-cell">Lembur</TableHead>
+                  <TableHead className="w-[104px] text-right">Status</TableHead>
+                  <TableHead className="w-[56px] text-right">
+                    <span className="sr-only">Aksi</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -257,7 +310,7 @@ export function ReportsPage() {
                   >
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9 shrink-0">
+                        <Avatar className="h-8 w-8 shrink-0">
                           <AvatarFallback className={`text-xs font-bold ${avatarTone(r.employee_name)}`}>
                             {initials(r.employee_name)}
                           </AvatarFallback>
@@ -286,9 +339,28 @@ export function ReportsPage() {
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">{formatJam(r.check_in_at)}</TableCell>
                     <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">{formatJam(r.check_out_at)}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">{formatWorkMinutes(r.normal_work_minutes)}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">{formatOvertime(r.overtime_minutes)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end">
                         <StatusBadge status={r.status} />
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Lihat detail"
+                          aria-label={`Lihat detail ${r.employee_name}`}
+                          className="h-8 w-8 sm:h-9 sm:w-9"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/reports/${r.id}`);
+                          }}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
                       </div>
                     </TableCell>
                   </motion.tr>
